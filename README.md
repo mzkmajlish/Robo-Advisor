@@ -1,7 +1,7 @@
 <div align="center">
 
 # 📊 Portfolio Intelligence
-### *A Robo Advisor That Actually Teaches You Investing*
+### *Robo Advisor — Frontend Preview*
 
 <br>
 
@@ -9,35 +9,49 @@
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
 
 <br>
 
-> A fully client-side investment advisor that profiles your risk tolerance, builds an optimized ETF portfolio,  
-> and runs Monte Carlo simulations — all in **one single HTML file**. No backend. No login. No nonsense.
+> ⚠️ **Work in Progress** — What you see here is the completed frontend design.  
+> The backend (Python, Pandas, and more) is currently in development.
 
 <br>
 
 [![Made for beginners](https://img.shields.io/badge/Designed%20for-Beginners%20to%20Intermediate-1C604F?style=flat-square)](.)
 [![Countries](https://img.shields.io/badge/Supports-🍁%20Canada%20%7C%20🇺🇸%20United%20States-2472A4?style=flat-square)](.)
-[![No install](https://img.shields.io/badge/Setup-Zero%20Installation-success?style=flat-square)](.)
+[![Status](https://img.shields.io/badge/Status-Frontend%20Complete%20%7C%20Backend%20In%20Progress-orange?style=flat-square)](.)
 
 </div>
 
 ---
 
+## 🚧 Project Status
+
+This repository currently contains the **fully designed and functional frontend**. The app profiles your risk tolerance, constructs an optimized ETF portfolio, and visualizes it with simulations and stress tests — all running client-side.
+
+The **backend is still in development** and will be built using:
+
+- 🐍 **Python** — core backend logic and API
+- 🐼 **Pandas** — data processing and portfolio calculations
+- More tools to be added as the backend takes shape
+
+Once connected, the backend will power real data pipelines and deeper portfolio analytics behind the UI you see today.
+
+---
+
 ## 🎯 Who Is This For?
 
-This tool is built for **anyone curious about investing** — no finance degree, no brokerage account, no prior knowledge required.
+This tool is designed for **anyone curious about investing** — beginners and intermediate investors alike. No finance degree, no brokerage account, no prior knowledge needed.
 
-Whether you've never invested a single dollar and just want to see what a real portfolio looks like, or you're an intermediate investor who wants to stress-test different risk levels and compare outcomes — this is your **consequence-free sandbox** to explore and learn.
+The idea is simple: answer a few questions, and the app builds you a real portfolio and shows you exactly what it looks like — the allocation, the projected growth, how it would have held up in a market crash, and which accounts to put it in. It's not a course or a lecture — it's about giving people a clear, visual sense of what a portfolio actually is and how all the pieces fit together, so investing feels less intimidating and more concrete.
 
-The goal isn't to make decisions for you. It's to help you build intuition:
+- *What does a Conservative vs. Aggressive portfolio actually look like?*
+- *How does a longer time horizon change the numbers?*
+- *What would this allocation have lost in 2008?*
 
-- *What actually changes when I go from Conservative to Aggressive?*
-- *How much does my time horizon affect projected returns?*
-- *What would my portfolio have looked like during the 2008 crash?*
-
-No money on the line. Just an approachable, interactive way to understand how portfolios are built and what drives the numbers behind them.
+No money on the line. Just a clean, visual way to get a real feel for how portfolios are constructed.
 
 ---
 
@@ -90,6 +104,18 @@ Full support for 🍁 **Canada (CAD)** and 🇺🇸 **United States (USD)** — 
 
 ---
 
+## 🤖 AI Stock Analyzer
+
+One of the standout features of Portfolio Intelligence is the built-in **Stock Analyzer** — accessible directly from the app via its own dedicated section.
+
+Type in any stock that comes to mind, and the AI will analyze it for you — pulling in information about the company, its recent performance, and what analysts are saying — then generate an **estimated target price** based on all of that combined.
+
+It's designed to be quick and accessible. You don't need to know how to read a balance sheet or dig through earnings reports yourself. Just enter a ticker, and get a clear, AI-driven read on where the stock could be headed and why.
+
+> **Note:** Target prices are AI-generated estimates based on analyst data and company information. This is not financial advice — always do your own research before making any investment decisions.
+
+---
+
 ## 📊 The Five Risk Profiles
 
 | Profile | Equity | Fixed Income | Best For |
@@ -133,7 +159,7 @@ Buy, hold, and forget it for 40 years — and let compounding do what no stock-p
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Running the Frontend
 
 No installation. No npm. No config. Just open the file.
 
@@ -146,7 +172,8 @@ open Portfolio_Intelligence___Robo_Advisor.html
 ```
 
 > Works fully offline after first load. Google Fonts requires an internet connection on first visit.  
-> Tested in Chrome, Firefox, Edge, and Safari.
+> Tested in Chrome, Firefox, Edge, and Safari.  
+> Backend setup instructions will be added once that portion of the project is complete.
 
 ---
 
@@ -201,8 +228,8 @@ Canadian data reflects 2024 CRA guidelines. US data reflects 2024 IRS guidelines
 
 <div align="center">
 
-Built for learning. Designed for everyone. Open the file and start exploring.
+Frontend complete. Backend coming soon.
 
-⭐ *If this helped you understand investing, consider leaving a star!*
+⭐ *Follow along as the project develops — star the repo to stay updated!*
 
 </div>
