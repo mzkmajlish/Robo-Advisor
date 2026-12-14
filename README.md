@@ -6,6 +6,8 @@ I built it for people who are curious about investing but have never seen what a
 
 **Try it:** https://mzkmajlish.github.io/Robo-Advisor/
 
+![Monte Carlo projection for an Aggressive Canadian portfolio](screenshot.png)
+
 ## What it does
 
 - A six-question risk quiz that puts you in one of five profiles, from Conservative to Very Aggressive
