@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Intelligence — Robo Advisor</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #F5F0E8; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GLOBAL STYLES
+// ─────────────────────────────────────────────────────────────────────────────
+const GLOBAL_CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:wght@400;500;600;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: #F5F0E8; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: #EDE8DC; }
+  ::-webkit-scrollbar-thumb { background: #C8BBA8; border-radius: 2px; }
+
+  input[type=range] { -webkit-appearance: none; width: 100%; height: 2px; border-radius: 1px; cursor: pointer; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; border: 2.5px solid #1C604F; background: #FAF7F2; transition: transform 0.2s, box-shadow 0.2s; }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); box-shadow: 0 0 0 5px rgba(28,96,79,0.12); }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(28,96,79,0.10); }
+
+  @keyframes fadeUp    { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeIn    { from { opacity:0; } to { opacity:1; } }
+  @keyframes drawLine  { from { stroke-dashoffset: 2000; } to { stroke-dashoffset: 0; } }
+  @keyframes spin      { to { transform: rotate(360deg); } }
+  @keyframes shimmer   { 0%{background-position:-400px 0} 100%{background-position:400px 0} }
+  @keyframes barIn     { from { width: 0; } to { width: var(--w); } }
+  @keyframes profilePulse { 0%,100%{box-shadow:0 0 0 0 rgba(28,96,79,0.15)} 50%{box-shadow:0 0 0 8px rgba(28,96,79,0)} }
+  @keyframes scanline  { 0%{transform:translateY(-100%)} 100%{transform:translateY(400%)} }
+
+  .fade-up  { animation: fadeUp 0.55s cubic-bezier(0.22,1,0.36,1) both; }
+  .fade-in  { animation: fadeIn 0.3s ease both; }
+  .stagger-1 { animation-delay: 0.05s; }
+  .stagger-2 { animation-delay: 0.10s; }
+  .stagger-3 { animation-delay: 0.15s; }
+  .stagger-4 { animation-delay: 0.20s; }
+
+  .card-hover { transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease; }
+  .card-hover:hover { transform: translateY(-3px); box-shadow: 0 16px 48px rgba(40,30,20,0.11); border-color: #C8BBA8 !important; }
+
+  .btn-primary { transition: all 0.22s ease; position: relative; overflow: hidden; }
+  .btn-primary::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent); transform:translateX(-100%); transition:transform 0.5s ease; }
+  .btn-primary:hover::after { transform:translateX(100%); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(28,96,79,0.38); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost { transition: all 0.18s ease; }
+  .btn-ghost:hover { background: rgba(28,96,79,0.06) !important; border-color: rgba(28,96,79,0.3) !important; color: #1C604F !important; }
+
+  .tab-btn { transition: color 0.18s, border-color 0.18s, background 0.18s; }
+
+  .option-btn { transition: all 0.16s ease; position: relative; }
+  .option-btn:hover { background: rgba(28,96,79,0.05) !important; border-color: rgba(28,96,79,0.35) !important; color: #1C604F !important; transform: translateX(4px); }
+  .option-btn:hover .opt-num { color: #1C604F !important; }
+  .option-btn:active { transform: translateX(2px) scale(0.99); }
+
+  .animated-line { stroke-dasharray: 2000; animation: drawLine 1.8s cubic-bezier(0.22,1,0.36,1) forwards; }
+
+  .kpi-cell { transition: background 0.18s ease; cursor: default; }
+  .kpi-cell:hover { background: rgba(28,96,79,0.04); }
+
+  .stress-row { transition: all 0.2s ease; }
+  .stress-row:hover { border-color: rgba(28,96,79,0.3) !important; }
+
+  .tab-content { animation: fadeIn 0.25s ease both; }
+
+  @keyframes slideUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  .kpi-val { animation: slideUp 0.4s cubic-bezier(0.22,1,0.36,1) both; }
+
+  @keyframes selectedFlash { 0%{background:rgba(28,96,79,0.12)} 100%{background:rgba(28,96,79,0.05)} }
+  .opt-selected { animation: selectedFlash 0.35s ease both !important; border-color: #1C604F !important; }
+
+  .copy-btn { transition: all 0.2s ease; }
+  .copy-btn:hover { background: rgba(28,96,79,0.08) !important; border-color: rgba(28,96,79,0.4) !important; }
+
+  /* Grain overlay for landing */
+  .grain::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px;
+  }
+`;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────────────────────────────────────
+const COUNTRY_CONFIG = {
+  CA: {
+    name: "Canada", currency: "CAD", symbol: "C$", flag: "🍁",
+    riskFree: 0.047,
+    stressNote: "Estimated losses shown in CAD based on your risk profile.",
+    benchmark: { name: "S&P/TSX Composite", ret: 0.082, std: 0.148 },
+    taxAccounts: [
+      { name:"TFSA", full:"Tax-Free Savings Account", limit:"$7,000/yr (2024)", color:"#1C604F", badge:"MAX FIRST",
+        desc:"All growth, dividends, and withdrawals are 100% tax-free. Contribution room accumulates every year. Most flexible registered account in Canada — withdraw anytime with zero tax consequence." },
+      { name:"FHSA", full:"First Home Savings Account", limit:"$8,000/yr · $40,000 lifetime", color:"#2472A4", badge:"FIRST-TIME BUYER",
+        desc:"Launched in 2023 — combines the best of TFSA and RRSP. Contributions are tax-deductible AND qualifying withdrawals for a first home are completely tax-free. Use this before RRSP if you plan to buy." },
+      { name:"RRSP", full:"Registered Retirement Savings Plan", limit:"18% of income · max $31,560", color:"#6B5B8A", badge:"HIGH INCOME",
+        desc:"Contributions are tax-deductible, reducing your taxable income today. Growth is tax-sheltered. Withdrawals taxed as ordinary income in retirement — optimal when your future marginal rate will be lower." },
+      { name:"Non-Registered", full:"Taxable Brokerage Account", limit:"Unlimited", color:"#8A7D6E", badge:null,
+        desc:"No contribution limits or restrictions. Capital gains taxed at 50% inclusion rate. Eligible Canadian dividends receive the dividend tax credit. Use after all registered accounts are maxed." },
+    ],
+    etfs: {
+      "Canadian Equity":  { ticker:"VCN.TO", er:0.05, color:"#C0392B" },
+      "US Equity":        { ticker:"VUN.TO", er:0.16, color:"#B85C2A" },
+      "Intl Developed":   { ticker:"XEF.TO", er:0.22, color:"#1C604F" },
+      "Emerging Markets": { ticker:"XEC.TO", er:0.28, color:"#6B5B8A" },
+      "Canadian Bonds":   { ticker:"VAB.TO", er:0.09, color:"#2472A4" },
+      "Intl Bonds":       { ticker:"BNDX",   er:0.07, color:"#1A7A8A" },
+      "REITs":            { ticker:"VRE.TO", er:0.35, color:"#8A6914" },
+      "Commodities":      { ticker:"HUC.TO", er:0.60, color:"#7A3030" },
+    },
+    assetLocation: {
+      sheltered: ["Canadian Bonds","Intl Bonds","REITs","Commodities"],
+      taxable: ["Canadian Equity","US Equity","Intl Developed","Emerging Markets"],
+    },
+  },
+  US: {
+    name: "United States", currency: "USD", symbol: "$", flag: "🇺🇸",
+    riskFree: 0.053,
+    stressNote: "Estimated losses shown in USD based on your risk profile.",
+    benchmark: { name: "S&P 500", ret: 0.102, std: 0.162 },
+    taxAccounts: [
+      { name:"Roth IRA", full:"Roth Individual Retirement Account", limit:"$7,000/yr (2024)", color:"#1C604F", badge:"BEST FOR YOUNG",
+        desc:"After-tax contributions, tax-free growth, and tax-free qualified withdrawals. Best for investors in lower tax brackets now who expect higher rates in retirement. No required minimum distributions." },
+      { name:"401(k)", full:"Employer-Sponsored Retirement Plan", limit:"$23,000/yr (2024)", color:"#2472A4", badge:"GET THE MATCH",
+        desc:"Always contribute enough to get the full employer match — that's a 100% instant return. Pre-tax contributions reduce your taxable income today. Both traditional and Roth options usually available." },
+      { name:"Traditional IRA", full:"Traditional Individual Retirement Account", limit:"$7,000/yr (2024)", color:"#6B5B8A", badge:null,
+        desc:"Tax-deductible contributions (income phase-outs apply if covered by workplace plan). Tax-deferred growth. Taxed as ordinary income on withdrawal. RMDs required starting at age 73." },
+      { name:"Taxable Brokerage", full:"Taxable Investment Account", limit:"Unlimited", color:"#8A7D6E", badge:null,
+        desc:"No contribution limits, no withdrawal restrictions. Long-term capital gains taxed at 0–20% (vs. ordinary income rates). Ideal for goals outside retirement. Use after maxing tax-advantaged accounts." },
+    ],
+    etfs: {
+      "US Large Cap":     { ticker:"VTI",  er:0.03, color:"#C0392B" },
+      "US Small Cap":     { ticker:"IWM",  er:0.19, color:"#2472A4" },
+      "Intl Developed":   { ticker:"EFA",  er:0.32, color:"#1C604F" },
+      "Emerging Markets": { ticker:"VWO",  er:0.08, color:"#6B5B8A" },
+      "US Bonds":         { ticker:"AGG",  er:0.03, color:"#B85C2A" },
+      "Int'l Bonds":      { ticker:"BNDX", er:0.07, color:"#1A7A8A" },
+      "Real Estate":      { ticker:"VNQ",  er:0.12, color:"#8A6914" },
+      "Commodities":      { ticker:"GSG",  er:0.10, color:"#7A3030" },
+    },
+    assetLocation: {
+      sheltered: ["US Bonds","Int'l Bonds","Real Estate","Commodities"],
+      taxable: ["US Large Cap","US Small Cap","Intl Developed","Emerging Markets"],
+    },
+  },
+};
+
+const STATS_CA = {
+  "Canadian Equity":  { ret:0.082, std:0.148 },
+  "US Equity":        { ret:0.102, std:0.162 },
+  "Intl Developed":   { ret:0.072, std:0.178 },
+  "Emerging Markets": { ret:0.088, std:0.228 },
+  "Canadian Bonds":   { ret:0.038, std:0.058 },
+  "Intl Bonds":       { ret:0.028, std:0.068 },
+  "REITs":            { ret:0.090, std:0.188 },
+  "Commodities":      { ret:0.042, std:0.198 },
+};
+const STATS_US = {
+  "US Large Cap":     { ret:0.102, std:0.162 },
+  "US Small Cap":     { ret:0.114, std:0.198 },
+  "Intl Developed":   { ret:0.072, std:0.178 },
+  "Emerging Markets": { ret:0.088, std:0.228 },
+  "US Bonds":         { ret:0.036, std:0.055 },
+  "Int'l Bonds":      { ret:0.028, std:0.068 },
+  "Real Estate":      { ret:0.094, std:0.192 },
+  "Commodities":      { ret:0.042, std:0.198 },
+};
+const CORR_CA = [
+  [1.00,0.72,0.60,0.52,0.08,0.04,0.55,0.18],[0.72,1.00,0.72,0.62,0.02,0.01,0.60,0.15],
+  [0.60,0.72,1.00,0.75,0.08,0.05,0.52,0.18],[0.52,0.62,0.75,1.00,0.05,0.04,0.46,0.22],
+  [0.08,0.02,0.08,0.05,1.00,0.82,0.15,0.02],[0.04,0.01,0.05,0.04,0.82,1.00,0.10,0.01],
+  [0.55,0.60,0.52,0.46,0.15,0.10,1.00,0.12],[0.18,0.15,0.18,0.22,0.02,0.01,0.12,1.00],
+];
+const CORR_US = [
+  [1.00,0.78,0.72,0.62,0.02,0.01,0.60,0.15],[0.78,1.00,0.64,0.60,0.00,-0.02,0.55,0.12],
+  [0.72,0.64,1.00,0.75,0.08,0.05,0.52,0.18],[0.62,0.60,0.75,1.00,0.05,0.04,0.46,0.22],
+  [0.02,0.00,0.08,0.05,1.00,0.82,0.15,0.02],[0.01,-0.02,0.05,0.04,0.82,1.00,0.10,0.01],
+  [0.60,0.55,0.52,0.46,0.15,0.10,1.00,0.12],[0.15,0.12,0.18,0.22,0.02,0.01,0.12,1.00],
+];
+const PORTFOLIOS_CA = {
+  Conservative:            {"Canadian Equity":12,"US Equity":8,"Intl Developed":5,"Emerging Markets":2,"Canadian Bonds":48,"Intl Bonds":15,"REITs":5,"Commodities":5},
+  Moderate:                {"Canadian Equity":20,"US Equity":18,"Intl Developed":12,"Emerging Markets":5,"Canadian Bonds":25,"Intl Bonds":12,"REITs":5,"Commodities":3},
+  "Moderately Aggressive": {"Canadian Equity":25,"US Equity":22,"Intl Developed":16,"Emerging Markets":8,"Canadian Bonds":14,"Intl Bonds":8,"REITs":5,"Commodities":2},
+  Aggressive:              {"Canadian Equity":28,"US Equity":26,"Intl Developed":20,"Emerging Markets":12,"Canadian Bonds":5,"Intl Bonds":4,"REITs":3,"Commodities":2},
+  "Very Aggressive":       {"Canadian Equity":25,"US Equity":28,"Intl Developed":20,"Emerging Markets":18,"Canadian Bonds":2,"Intl Bonds":2,"REITs":3,"Commodities":2},
+};
+const PORTFOLIOS_US = {
+  Conservative:            {"US Large Cap":15,"US Small Cap":3,"Intl Developed":7,"Emerging Markets":2,"US Bonds":45,"Int'l Bonds":18,"Real Estate":5,"Commodities":5},
+  Moderate:                {"US Large Cap":30,"US Small Cap":8,"Intl Developed":15,"Emerging Markets":7,"US Bonds":22,"Int'l Bonds":10,"Real Estate":5,"Commodities":3},
+  "Moderately Aggressive": {"US Large Cap":40,"US Small Cap":12,"Intl Developed":18,"Emerging Markets":10,"US Bonds":10,"Int'l Bonds":5,"Real Estate":3,"Commodities":2},
+  Aggressive:              {"US Large Cap":45,"US Small Cap":18,"Intl Developed":20,"Emerging Markets":12,"US Bonds":2,"Int'l Bonds":0,"Real Estate":2,"Commodities":1},
+  "Very Aggressive":       {"US Large Cap":38,"US Small Cap":22,"Intl Developed":18,"Emerging Markets":18,"US Bonds":0,"Int'l Bonds":0,"Real Estate":2,"Commodities":2},
+};
+const STRESS = [
+  {name:"2008 Global Financial Crisis",icon:"🏦",dur:"17 months",Conservative:-0.18,Moderate:-0.30,"Moderately Aggressive":-0.39,Aggressive:-0.47,"Very Aggressive":-0.53},
+  {name:"2020 COVID-19 Crash",icon:"🦠",dur:"~1 month",Conservative:-0.10,Moderate:-0.17,"Moderately Aggressive":-0.24,Aggressive:-0.31,"Very Aggressive":-0.36},
+  {name:"2000–2002 Dot-Com Bust",icon:"💻",dur:"30 months",Conservative:-0.08,Moderate:-0.20,"Moderately Aggressive":-0.32,Aggressive:-0.42,"Very Aggressive":-0.49},
+  {name:"2022 Rate Shock",icon:"📈",dur:"~12 months",Conservative:-0.14,Moderate:-0.18,"Moderately Aggressive":-0.21,Aggressive:-0.22,"Very Aggressive":-0.25},
+  {name:"1987 Black Monday",icon:"📉",dur:"~2 months",Conservative:-0.08,Moderate:-0.14,"Moderately Aggressive":-0.20,Aggressive:-0.26,"Very Aggressive":-0.31},
+];
+const QUIZ = [
+  { q:"What is your primary investment goal?", opts:[
+    {l:"Protect my money — I cannot afford to lose it", s:1},
+    {l:"Steady income with some growth", s:2},
+    {l:"Balanced growth and income", s:3},
+    {l:"Grow my wealth long-term", s:4},
+    {l:"Maximum growth — I do not care about short-term drops", s:5},
+  ]},
+  { q:"Your portfolio drops 30% in one month. What do you do?", opts:[
+    {l:"Sell everything immediately", s:1},
+    {l:"Sell some and move to safer investments", s:2},
+    {l:"Do nothing — I will wait it out", s:3},
+    {l:"Hold and rebalance back to my target", s:4},
+    {l:"Buy more — this is a discount", s:5},
+  ]},
+  { q:"How long until you need this money?", opts:[
+    {l:"Less than 2 years", s:1},{l:"2 to 5 years", s:2},{l:"5 to 10 years", s:3},
+    {l:"10 to 20 years", s:4},{l:"20+ years — this is for retirement", s:5},
+  ]},
+  { q:"How much of your monthly income can you invest?", opts:[
+    {l:"Less than 5%", s:1},{l:"5 to 10%", s:2},{l:"10 to 20%", s:3},
+    {l:"20 to 35%", s:4},{l:"35% or more", s:5},
+  ]},
+  { q:"How involved do you want to be with your investments?", simple:true, opts:[
+    {l:"Set it and forget it — I want zero maintenance", s:1, simple:true},
+    {l:"Check in once a year and rebalance if needed", s:2, simple:true},
+    {l:"Review quarterly and make small adjustments", s:3},
+    {l:"Actively monitor and optimise regularly", s:4},
+    {l:"I enjoy researching and managing my own portfolio", s:5},
+  ]},
+  { q:"How would you describe your investing experience?", opts:[
+    {l:"Never invested before", s:1},
+    {l:"I know what ETFs and index funds are", s:2},
+    {l:"Comfortable managing a diversified portfolio", s:3},
+    {l:"Experienced across multiple asset classes", s:4},
+    {l:"Advanced — options, derivatives, alternatives", s:5},
+  ]},
+];
+
+// All-in-one ETF recommendations by profile
+const ALL_IN_ONE_CA = {
+  "Conservative":          [
+    { ticker:"XBAL.TO", name:"iShares Core Balanced ETF Portfolio", mer:0.20, mix:"60% stocks · 40% bonds", color:"#2472A4" },
+    { ticker:"VBAL.TO", name:"Vanguard Balanced ETF Portfolio",     mer:0.25, mix:"60% stocks · 40% bonds", color:"#6B5B8A" },
+  ],
+  "Moderate":              [
+    { ticker:"XGRO.TO", name:"iShares Core Growth ETF Portfolio",  mer:0.20, mix:"80% stocks · 20% bonds", color:"#1C604F" },
+    { ticker:"VGRO.TO", name:"Vanguard Growth ETF Portfolio",      mer:0.25, mix:"80% stocks · 20% bonds", color:"#2472A4" },
+  ],
+  "Moderately Aggressive": [
+    { ticker:"XEQT.TO", name:"iShares Core Equity ETF Portfolio",  mer:0.20, mix:"100% global equity",     color:"#B85C2A" },
+    { ticker:"VEQT.TO", name:"Vanguard All-Equity ETF Portfolio",  mer:0.20, mix:"100% global equity",     color:"#1C604F" },
+  ],
+  "Aggressive":            [
+    { ticker:"XEQT.TO", name:"iShares Core Equity ETF Portfolio",  mer:0.20, mix:"100% global equity",     color:"#B85C2A" },
+    { ticker:"VEQT.TO", name:"Vanguard All-Equity ETF Portfolio",  mer:0.20, mix:"100% global equity",     color:"#1C604F" },
+  ],
+  "Very Aggressive":       [
+    { ticker:"XEQT.TO", name:"iShares Core Equity ETF Portfolio",  mer:0.20, mix:"100% global equity",     color:"#B85C2A" },
+    { ticker:"VEQT.TO", name:"Vanguard All-Equity ETF Portfolio",  mer:0.20, mix:"100% global equity",     color:"#1C604F" },
+  ],
+};
+const ALL_IN_ONE_US = {
+  "Conservative":          [
+    { ticker:"VT",   name:"Vanguard Total World Stock ETF",          mer:0.07, mix:"9,000+ stocks · 50+ countries", color:"#1C604F" },
+    { ticker:"VXUS", name:"Vanguard Total International Stock ETF",  mer:0.07, mix:"International ex-US",           color:"#2472A4" },
+  ],
+  "Moderate":              [
+    { ticker:"VT",   name:"Vanguard Total World Stock ETF",          mer:0.07, mix:"9,000+ stocks · 50+ countries", color:"#1C604F" },
+    { ticker:"VXUS", name:"Vanguard Total International Stock ETF",  mer:0.07, mix:"International ex-US",           color:"#2472A4" },
+  ],
+  "Moderately Aggressive": [
+    { ticker:"VT",   name:"Vanguard Total World Stock ETF",          mer:0.07, mix:"9,000+ stocks · 50+ countries", color:"#1C604F" },
+    { ticker:"VXUS", name:"Vanguard Total International Stock ETF",  mer:0.07, mix:"International ex-US",           color:"#2472A4" },
+  ],
+  "Aggressive":            [
+    { ticker:"VT",   name:"Vanguard Total World Stock ETF",          mer:0.07, mix:"9,000+ stocks · 50+ countries", color:"#1C604F" },
+    { ticker:"VXUS", name:"Vanguard Total International Stock ETF",  mer:0.07, mix:"International ex-US",           color:"#2472A4" },
+  ],
+  "Very Aggressive":       [
+    { ticker:"VT",   name:"Vanguard Total World Stock ETF",          mer:0.07, mix:"9,000+ stocks · 50+ countries", color:"#1C604F" },
+    { ticker:"VXUS", name:"Vanguard Total International Stock ETF",  mer:0.07, mix:"International ex-US",           color:"#2472A4" },
+  ],
+};
+
+function scoreToProfile(s) {
+  // 6 questions × max 5 = 30 total
+  if(s<=9)  return "Conservative";
+  if(s<=14) return "Moderate";
+  if(s<=19) return "Moderately Aggressive";
+  if(s<=24) return "Aggressive";
+  return "Very Aggressive";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THEME
+// ─────────────────────────────────────────────────────────────────────────────
+const T = {
+  bg: "#F5F0E8",
+  surface: "#EDE8DC",
+  card: "#FAF7F2",
+  border: "#DDD6C8",
+  green: "#1C604F",
+  greenLight: "#2A8468",
+  accent: "#B85C2A",
+  red: "#A83030",
+  blue: "#2472A4",
+  purple: "#6B5B8A",
+  text: "#1A1410",
+  textDim: "#4A3F34",
+  textMuted: "#8A7D6E",
+  btnText: "#FAF7F2",
+  gradGreen: "linear-gradient(135deg, #1C604F 0%, #2A8468 60%, #1A5545 100%)",
+};
+
+const PROFILE_COLORS = {
+  "Conservative":          "#2472A4",
+  "Moderate":              "#1C604F",
+  "Moderately Aggressive": "#B85C2A",
+  "Aggressive":            "#A03030",
+  "Very Aggressive":       "#6B1A1A",
+};
+
+const PROFILE_ICONS = {
+  "Conservative":          "🛡️",
+  "Moderate":              "⚖️",
+  "Moderately Aggressive": "📈",
+  "Aggressive":            "🚀",
+  "Very Aggressive":       "⚡",
+};
+
+const PROFILE_DESC = {
+  "Conservative":          "Capital preservation with steady income",
+  "Moderate":              "Balanced growth with manageable risk",
+  "Moderately Aggressive": "Growth-focused with equity tilt",
+  "Aggressive":            "High growth, high volatility tolerance",
+  "Very Aggressive":       "Maximum growth, maximum risk",
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MATH
+// ─────────────────────────────────────────────────────────────────────────────
+function portStats(w, stats, corr, rf) {
+  const keys = Object.keys(w);
+  let ret = 0;
+  keys.forEach(k => { ret += (w[k]/100)*stats[k].ret; });
+  let variance = 0;
+  keys.forEach((ki,i) => keys.forEach((kj,j) => {
+    variance += (w[ki]/100)*(w[kj]/100)*stats[ki].std*stats[kj].std*(corr[i]?.[j]??0);
+  }));
+  const std = Math.sqrt(Math.max(0, variance));
+  return { ret, std, sharpe:(ret-rf)/std, sortino:(ret-rf)/(std*0.7) };
+}
+function growthPath(initial, monthly, annRet, years) {
+  const mr = annRet/12, pts = []; let bal = initial;
+  for(let m=0; m<=years*12; m++) {
+    if(m>0) bal = bal*(1+mr)+monthly;
+    if(m%12===0) pts.push({year:m/12,balance:Math.round(bal),contributed:Math.round(initial+monthly*m)});
+  }
+  return pts;
+}
+function monteCarlo(initial, monthly, annRet, annStd, years, sims=600) {
+  const all = [];
+  for(let s=0; s<sims; s++) {
+    const path = [initial]; let bal = initial;
+    for(let m=0; m<years*12; m++) {
+      const u1 = Math.max(1e-10, Math.random()), u2 = Math.random();
+      const z = Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
+      bal = Math.max(0, bal*(1+annRet/12+annStd/Math.sqrt(12)*z)+monthly);
+      if((m+1)%12===0) path.push(Math.round(bal));
+    }
+    all.push(path);
+  }
+  const bands = [];
+  for(let yr=0; yr<=years; yr++) {
+    const v = all.map(p=>p[yr]||0).sort((a,b)=>a-b);
+    bands.push({year:yr,p5:v[Math.floor(sims*.05)],p25:v[Math.floor(sims*.25)],p50:v[Math.floor(sims*.5)],p75:v[Math.floor(sims*.75)],p95:v[Math.floor(sims*.95)]});
+  }
+  return bands;
+}
+
+const fmtP  = n => `${(n*100).toFixed(2)}%`;
+const fmtN  = n => n.toFixed(3);
+function fmtMoney(n, sym) {
+  if(n>=1e9) return `${sym}${(n/1e9).toFixed(2)}B`;
+  if(n>=1e6) return `${sym}${(n/1e6).toFixed(2)}M`;
+  if(n>=1e3) return `${sym}${(n/1e3).toFixed(1)}K`;
+  return `${sym}${Math.round(n).toLocaleString()}`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TOOLTIP
+// ─────────────────────────────────────────────────────────────────────────────
+function Tooltip({ text, children }) {
+  const [show, setShow] = useState(false);
+  return (
+    <span style={{ position:"relative", display:"inline-flex", alignItems:"center" }}
+      onMouseEnter={()=>setShow(true)} onMouseLeave={()=>setShow(false)}>
+      {children}
+      {show && (
+        <span style={{
+          position:"absolute", bottom:"calc(100% + 10px)", left:"50%", transform:"translateX(-50%)",
+          background:"#1A1410", borderRadius:8,
+          padding:"9px 14px", fontSize:12, color:"#EDE8DC",
+          fontFamily:"'Instrument Sans',sans-serif", zIndex:999, pointerEvents:"none",
+          boxShadow:"0 12px 32px rgba(0,0,0,0.22)", maxWidth:240, whiteSpace:"normal",
+          lineHeight:1.6, animation:"fadeIn 0.15s ease",
+        }}>{text}</span>
+      )}
+    </span>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SECTION LABEL — consistent section header style
+// ─────────────────────────────────────────────────────────────────────────────
+function SectionLabel({ children, color }) {
+  return (
+    <div style={{
+      fontFamily:"'Instrument Sans',sans-serif", fontSize:10, fontWeight:700,
+      color: color || T.textMuted, letterSpacing:"0.18em", marginBottom:16,
+      textTransform:"uppercase", display:"flex", alignItems:"center", gap:8
+    }}>
+      <span style={{display:"inline-block", width:16, height:2, background: color || T.border, borderRadius:1, flexShrink:0}}/>
+      {children}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DONUT CHART — with hover state showing label + %
+// ─────────────────────────────────────────────────────────────────────────────
+function DonutChart({ weights, etfs, size=200 }) {
+  const [hovered, setHovered] = useState(null);
+  const keys = Object.keys(weights).filter(k=>weights[k]>0);
+  const cx = size/2, cy = size/2, r = size*.38, inner = size*.25;
+  let cum = 0;
+  const slices = keys.map(k => {
+    const pct = weights[k]/100, start = cum; cum += pct;
+    return { key:k, pct, start, color:etfs[k]?.color||"#888", ticker:etfs[k]?.ticker };
+  });
+  function arc(s,e,R) {
+    const a1=s*2*Math.PI-Math.PI/2, a2=e*2*Math.PI-Math.PI/2;
+    return [cx+R*Math.cos(a1), cy+R*Math.sin(a1), cx+R*Math.cos(a2), cy+R*Math.sin(a2), e-s>.5?1:0];
+  }
+  function path(sl) {
+    const [x1,y1,x2,y2,lg] = arc(sl.start, sl.start+sl.pct, r);
+    const [x3,y3,x4,y4]    = arc(sl.start, sl.start+sl.pct, inner);
+    return `M${x1},${y1} A${r},${r} 0 ${lg},1 ${x2},${y2} L${x4},${y4} A${inner},${inner} 0 ${lg},0 ${x3},${y3} Z`;
+  }
+  const hov = hovered ? slices.find(s=>s.key===hovered) : null;
+  return (
+    <div style={{position:"relative", display:"inline-block"}}>
+      <svg width={size} height={size} style={{overflow:"visible", filter:"drop-shadow(0 2px 10px rgba(0,0,0,0.10))"}}>
+        <defs>
+          {slices.map(s=>(
+            <radialGradient key={`g-${s.key}`} id={`g-${s.key}`} cx="40%" cy="35%" r="65%">
+              <stop offset="0%" stopColor={s.color} stopOpacity="1"/>
+              <stop offset="100%" stopColor={s.color} stopOpacity="0.75"/>
+            </radialGradient>
+          ))}
+        </defs>
+        {slices.map(s=>(
+          <path key={s.key} d={path(s)}
+            fill={`url(#g-${s.key})`}
+            stroke="#FAF7F2" strokeWidth={2}
+            style={{
+              transition:"opacity 0.18s, transform 0.18s",
+              opacity: hovered && hovered!==s.key ? 0.45 : 1,
+              transformOrigin:`${cx}px ${cy}px`,
+              transform: hovered===s.key ? "scale(1.04)" : "scale(1)",
+              cursor:"pointer",
+            }}
+            onMouseEnter={()=>setHovered(s.key)}
+            onMouseLeave={()=>setHovered(null)}
+          />
+        ))}
+        <circle cx={cx} cy={cy} r={inner-1} fill="#FAF7F2"/>
+        {/* Center label */}
+        {hov ? (
+          <>
+            <text x={cx} y={cy-8} textAnchor="middle" fill={hov.color}
+              fontSize={11} fontFamily="'Cormorant Garamond',serif" fontWeight={600}>
+              {hov.ticker}
+            </text>
+            <text x={cx} y={cy+10} textAnchor="middle" fill={T.text}
+              fontSize={15} fontFamily="'Cormorant Garamond',serif" fontWeight={700}>
+              {Math.round(hov.pct*100)}%
+            </text>
+          </>
+        ) : (
+          <>
+            <text x={cx} y={cy-4} textAnchor="middle" fill={T.textMuted}
+              fontSize={9} fontFamily="'Instrument Sans',sans-serif">
+              PORTFOLIO
+            </text>
+            <text x={cx} y={cy+12} textAnchor="middle" fill={T.text}
+              fontSize={10} fontFamily="'Instrument Sans',sans-serif" fontWeight={600}>
+              {keys.length} assets
+            </text>
+          </>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GROWTH CHART
+// ─────────────────────────────────────────────────────────────────────────────
+function GrowthChart({ data, sym }) {
+  const W=560, H=220, pad={t:16,b:36,l:64,r:20};
+  const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b;
+  const maxBal = Math.max(...data.map(d=>d.balance));
+  const py=v=>pad.t+ih-(v/maxBal)*ih;
+  const px=i=>pad.l+(i/(data.length-1))*iw;
+  const bPts = data.map((d,i)=>`${px(i)},${py(d.balance)}`).join(" ");
+  const cPts = data.map((d,i)=>`${px(i)},${py(d.contributed)}`).join(" ");
+  const grid = [0, maxBal*.33, maxBal*.66, maxBal];
+  return (
+    <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{overflow:"visible"}}>
+      <defs>
+        <linearGradient id="gradGrowth" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={T.green} stopOpacity=".18"/>
+          <stop offset="100%" stopColor={T.green} stopOpacity=".01"/>
+        </linearGradient>
+        <linearGradient id="gradContrib" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={T.textMuted} stopOpacity=".10"/>
+          <stop offset="100%" stopColor={T.textMuted} stopOpacity=".01"/>
+        </linearGradient>
+      </defs>
+      {grid.map(v=>(
+        <g key={v}>
+          <line x1={pad.l} y1={py(v)} x2={W-pad.r} y2={py(v)} stroke={T.border} strokeWidth={0.5}/>
+          <text x={pad.l-10} y={py(v)+4} textAnchor="end" fill={T.textMuted} fontSize={9} fontFamily="'Cormorant Garamond',serif">
+            {v>=1e6?`${sym}${(v/1e6).toFixed(1)}M`:v>=1e3?`${sym}${(v/1e3).toFixed(0)}K`:`${sym}0`}
+          </text>
+        </g>
+      ))}
+      <polygon points={`${cPts} ${px(data.length-1)},${pad.t+ih} ${px(0)},${pad.t+ih}`} fill="url(#gradContrib)"/>
+      <polyline points={cPts} fill="none" stroke={T.textMuted} strokeWidth={1.5} strokeDasharray="4,4"/>
+      <polygon points={`${bPts} ${px(data.length-1)},${pad.t+ih} ${px(0)},${pad.t+ih}`} fill="url(#gradGrowth)"/>
+      <polyline points={bPts} fill="none" stroke={T.green} strokeWidth={2.5} strokeLinecap="round"
+        className="animated-line" style={{strokeDasharray:2000,strokeDashoffset:2000}}/>
+      {data.filter((_,i)=>i%5===0||i===data.length-1).map((d)=>{
+        const i = data.indexOf(d);
+        return <text key={d.year} x={px(i)} y={H-pad.b+16} textAnchor="middle" fill={T.textMuted} fontSize={9} fontFamily="'Cormorant Garamond',serif">Yr {d.year}</text>;
+      })}
+      <g transform={`translate(${pad.l},${H-6})`}>
+        <line x1={0} y1={0} x2={14} y2={0} stroke={T.green} strokeWidth={2.5}/>
+        <text x={18} y={4} fill={T.textDim} fontSize={9} fontFamily="'Instrument Sans',sans-serif">Portfolio Value</text>
+        <line x1={102} y1={0} x2={116} y2={0} stroke={T.textMuted} strokeWidth={1.5} strokeDasharray="4,4"/>
+        <text x={120} y={4} fill={T.textDim} fontSize={9} fontFamily="'Instrument Sans',sans-serif">Amount Contributed</text>
+      </g>
+    </svg>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FAN CHART
+// ─────────────────────────────────────────────────────────────────────────────
+function FanChart({ bands, years, sym }) {
+  const W=560, H=260, pad={t:16,b:36,l:64,r:54};
+  const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b;
+  const maxV = Math.max(...bands.map(b=>b.p95))*1.05;
+  const py=v=>pad.t+ih-(v/maxV)*ih;
+  const px=yr=>pad.l+(yr/years)*iw;
+  function band(k1,k2,col,op) {
+    const top = bands.map(b=>`${px(b.year)},${py(b[k2])}`).join(" ");
+    const bot = [...bands].reverse().map(b=>`${px(b.year)},${py(b[k1])}`).join(" ");
+    return <polygon key={k1+k2} points={`${top} ${bot}`} fill={col} opacity={op}/>;
+  }
+  const grid = [0,maxV*.25,maxV*.5,maxV*.75,maxV];
+  return (
+    <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{overflow:"visible"}}>
+      {grid.map(v=>(
+        <g key={v}>
+          <line x1={pad.l} y1={py(v)} x2={W-pad.r} y2={py(v)} stroke={T.border} strokeWidth={0.5}/>
+          <text x={pad.l-10} y={py(v)+4} textAnchor="end" fill={T.textMuted} fontSize={9} fontFamily="'Cormorant Garamond',serif">
+            {v>=1e6?`${sym}${(v/1e6).toFixed(1)}M`:v>=1e3?`${sym}${(v/1e3).toFixed(0)}K`:`${sym}0`}
+          </text>
+        </g>
+      ))}
+      {[0,5,10,15,20].filter(y=>y<=years).map(y=>(
+        <text key={y} x={px(y)} y={H-pad.b+16} textAnchor="middle" fill={T.textMuted} fontSize={9} fontFamily="'Cormorant Garamond',serif">Yr {y}</text>
+      ))}
+      {band("p5","p95",T.red,.05)}
+      {band("p25","p75",T.green,.08)}
+      <polyline points={bands.map(b=>`${px(b.year)},${py(b.p5)}`).join(" ")}  fill="none" stroke={T.red}   strokeWidth={1} strokeDasharray="4,4"/>
+      <polyline points={bands.map(b=>`${px(b.year)},${py(b.p95)}`).join(" ")} fill="none" stroke={T.green} strokeWidth={1} strokeDasharray="4,4"/>
+      <polyline points={bands.map(b=>`${px(b.year)},${py(b.p50)}`).join(" ")} fill="none" stroke={T.green} strokeWidth={2.5}
+        className="animated-line" style={{strokeDasharray:2000,strokeDashoffset:2000}}/>
+      <text x={px(years)+5} y={py(bands[years].p95)+4} fill={T.green} fontSize={9} fontFamily="'Cormorant Garamond',serif" fontWeight={600}>P95</text>
+      <text x={px(years)+5} y={py(bands[years].p50)+4} fill={T.green} fontSize={9} fontFamily="'Cormorant Garamond',serif" fontWeight={600}>P50</text>
+      <text x={px(years)+5} y={py(bands[years].p5)+4}  fill={T.red}   fontSize={9} fontFamily="'Cormorant Garamond',serif" fontWeight={600}>P05</text>
+    </svg>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROGRESS STEPS
+// ─────────────────────────────────────────────────────────────────────────────
+function ProgressSteps({ current, total }) {
+  return (
+    <div style={{ display:"flex", gap:5, alignItems:"center", marginBottom:28 }}>
+      {Array.from({length:total}).map((_,i)=>(
+        <div key={i} style={{
+          height:3, flex:1, borderRadius:2,
+          background: i < current ? T.green : i === current ? `${T.green}50` : T.border,
+          transition:"background 0.4s ease",
+        }}/>
+      ))}
+      <span style={{ fontFamily:"'Instrument Sans',sans-serif", fontSize:11, fontWeight:500, color:T.textMuted, marginLeft:8, whiteSpace:"nowrap" }}>
+        {current+1} / {total}
+      </span>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GENERATING LOADER
+// ─────────────────────────────────────────────────────────────────────────────
+function GeneratingLoader() {
+  const MSGS = [
+    "Running Monte Carlo simulations",
+    "Computing covariance matrix",
+    "Optimising asset allocation",
+    "Projecting growth paths",
+    "Calibrating risk metrics",
+    "Building your portfolio",
+  ];
+  const [msgIdx, setMsgIdx] = useState(0);
+  const [dots, setDots] = useState(0);
+  useEffect(()=>{
+    const d = setInterval(()=>setDots(v=>(v+1)%4), 380);
+    const m = setInterval(()=>setMsgIdx(v=>(v+1)%MSGS.length), 1800);
+    return ()=>{ clearInterval(d); clearInterval(m); };
+  },[]);
+  return (
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:20 }}>
+      <div style={{ position:"relative", width:48, height:48 }}>
+        <div style={{
+          position:"absolute", inset:0,
+          border:`2px solid ${T.border}`, borderTopColor:T.green,
+          borderRadius:"50%", animation:"spin 0.9s linear infinite"
+        }}/>
+        <div style={{
+          position:"absolute", inset:6,
+          border:`1.5px solid ${T.border}`, borderBottomColor:T.green,
+          borderRadius:"50%", animation:"spin 1.5s linear infinite reverse"
+        }}/>
+        <div style={{
+          position:"absolute", inset:13,
+          background:T.green, borderRadius:"50%", opacity:0.15
+        }}/>
+      </div>
+      <div key={msgIdx} style={{
+        fontFamily:"'Instrument Sans',sans-serif", fontSize:14, color:T.textDim,
+        animation:"fadeIn 0.4s ease",
+      }}>
+        {MSGS[msgIdx]}{".".repeat(dots)}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ANIMATED BAR — for allocation chart
+// ─────────────────────────────────────────────────────────────────────────────
+function AnimatedBar({ width, color }) {
+  const ref = useRef(null);
+  useEffect(()=>{
+    if(ref.current) {
+      ref.current.style.width = "0%";
+      requestAnimationFrame(()=>{
+        setTimeout(()=>{ if(ref.current) ref.current.style.width = `${width}%`; }, 60);
+      });
+    }
+  },[width]);
+  return (
+    <div style={{height:5, background:T.border, borderRadius:3, overflow:"hidden"}}>
+      <div ref={ref} style={{
+        height:"100%", width:"0%",
+        background:`linear-gradient(90deg, ${color}90, ${color})`,
+        borderRadius:3,
+        transition:"width 0.9s cubic-bezier(0.22,1,0.36,1)",
+      }}/>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COPY PORTFOLIO BUTTON
+// ─────────────────────────────────────────────────────────────────────────────
+function CopyPortfolioBtn({ weights, etfs, profile, currency }) {
+  const [copied, setCopied] = useState(false);
+  function copy() {
+    const lines = [`${profile} Portfolio (${currency})`, ""];
+    Object.keys(weights).filter(k=>weights[k]>0).forEach(k=>{
+      lines.push(`${(etfs[k]?.ticker||k).padEnd(10)} ${k.padEnd(22)} ${weights[k]}%`);
+    });
+    lines.push("", "Generated by Portfolio Intelligence");
+    navigator.clipboard.writeText(lines.join("\n")).then(()=>{
+      setCopied(true); setTimeout(()=>setCopied(false), 2000);
+    }).catch(()=>{});
+  }
+  return (
+    <button onClick={copy} className="copy-btn" style={{
+      marginTop:16, width:"100%", padding:"10px 16px",
+      background:"transparent", border:`1px solid ${T.border}`,
+      borderRadius:9, cursor:"pointer", color: copied ? T.green : T.textMuted,
+      fontFamily:"'Instrument Sans',sans-serif", fontSize:13,
+      display:"flex", alignItems:"center", justifyContent:"center", gap:8,
+      borderColor: copied ? `${T.green}50` : T.border,
+    }}>
+      {copied ? "✓ Copied to clipboard" : "⎘ Copy portfolio summary"}
+    </button>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STOCK ANALYSER — Curated database, instant & reliable, no API needed
+// ─────────────────────────────────────────────────────────────────────────────
+const VERDICT_STYLES = {
+  "Strong Buy":  { bg:"#0a2e1a", border:"#1C604F", text:"#4ade80", icon:"🚀" },
+  "Buy":         { bg:"#0d3d22", border:"#2A8468", text:"#86efac", icon:"📈" },
+  "Hold":        { bg:"#2d2300", border:"#8A6914", text:"#fcd34d", icon:"⚖️" },
+  "Sell":        { bg:"#3d0d0d", border:"#8A3030", text:"#fca5a5", icon:"📉" },
+  "Strong Sell": { bg:"#3d0d0d", border:"#A83030", text:"#f87171", icon:"⛔" },
+};
+
+// s = stock entry: company, sector, verdict, analystConsensus, price, target, return12m,
+//   risk (Low/Medium/High/Very High), riskScore(1-10), pe, revGrowth, margin, cap,
+//   oneLiner, explain (beginner explanation), bull[], bear[]
+const STOCKS = {
+  // ── MEGA CAP TECH
+  "NVDA":  {company:"NVIDIA",sector:"Semiconductors",verdict:"Strong Buy",ac:"Strong Buy",price:"$875",target:"$1,100",ret:"+26%",risk:"High",rs:8,pe:"65x",rev:"+122%",margin:"55%",cap:"$2.2T",one:"The backbone of the AI revolution — every AI model runs on NVIDIA chips.",explain:"NVIDIA makes the powerful chips (GPUs) that run AI systems like ChatGPT and Google Gemini. Every major tech company is spending billions buying NVIDIA hardware. Think of them as selling the shovels during a gold rush.",bull:["Dominates 80%+ of the AI chip market with no serious competitor","Data centre revenue growing 200%+ — the fastest large company ever","Microsoft, Google, Amazon, and Meta are all massive repeat customers"],bear:["Trades at an extremely high valuation — any slowdown hurts badly","US export restrictions block sales to China, a major revenue source","AMD and new startups are racing to offer cheaper alternatives"]},
+  "AAPL":  {company:"Apple",sector:"Consumer Technology",verdict:"Buy",ac:"Buy",price:"$175",target:"$200",ret:"+14%",risk:"Low",rs:3,pe:"28x",rev:"+2%",margin:"26%",cap:"$2.7T",one:"The most valuable company on Earth — 1 billion iPhone users and growing.",explain:"Apple makes the iPhone, Mac, and iPad, plus runs a massive services business including the App Store, Apple Pay, and iCloud. Over 1 billion people use an iPhone and tend to stay loyal to Apple forever.",bull:["Services revenue (App Store, subscriptions) growing 15%+ per year","Incredible brand loyalty — customers almost never switch to Android","Apple Intelligence AI features expected to drive huge iPhone upgrade cycle"],bear:["iPhone hardware sales have been flat for 2+ years","Heavy manufacturing reliance on China creates geopolitical risk","High valuation for a company growing earnings at only ~10% per year"]},
+  "MSFT":  {company:"Microsoft",sector:"Enterprise Software",verdict:"Strong Buy",ac:"Strong Buy",price:"$415",target:"$490",ret:"+18%",risk:"Low",rs:3,pe:"35x",rev:"+16%",margin:"36%",cap:"$3.1T",one:"Cloud, AI, Office, and Xbox — Microsoft runs the software the world runs on.",explain:"Microsoft owns Windows, Office 365, Azure (cloud computing), LinkedIn, and has a massive investment in OpenAI (ChatGPT). They sell software to virtually every company on the planet, which means incredibly stable revenue.",bull:["Azure cloud growing 28% per year and taking share from Amazon","Copilot AI features added to every Microsoft product — charging premium prices","Incredibly diversified — no single product is more than 30% of revenue"],bear:["Already one of the largest companies ever — hard to grow fast at this size","Regulators in the US and Europe are watching closely","Google and Amazon are fighting back hard in cloud"]},
+  "GOOGL": {company:"Alphabet (Google)",sector:"Digital Advertising",verdict:"Buy",ac:"Buy",price:"$170",target:"$200",ret:"+18%",risk:"Medium",rs:5,pe:"24x",rev:"+14%",margin:"27%",cap:"$2.1T",one:"Google owns Search, YouTube, Maps, Gmail — and a fast-growing cloud.",explain:"Almost every person on the internet uses at least one Google product every day. They make most of their money from ads on Google Search and YouTube. Google Cloud is their fastest-growing business.",bull:["Google Search has 90%+ global market share — almost impossible to dislodge","YouTube is the world's #2 website and ad revenue is accelerating","Google Cloud growing 28% per year, now seriously profitable"],bear:["AI chatbots like ChatGPT are a real long-term threat to Search ad revenue","Multiple major antitrust lawsuits could force break-ups","Ad revenue slows sharply during economic recessions"]},
+  "META":  {company:"Meta Platforms",sector:"Social Media",verdict:"Buy",ac:"Buy",price:"$500",target:"$580",ret:"+16%",risk:"Medium",rs:6,pe:"26x",rev:"+22%",margin:"35%",cap:"$1.3T",one:"Facebook, Instagram, WhatsApp — 3.2 billion daily users and AI-powered ads.",explain:"Meta owns the three biggest social media platforms on Earth. After a rough 2022, they slashed costs and went all-in on AI to improve ads. The result: record profits. Their ad business has never been stronger.",bull:["3.2 billion people use a Meta app every single day","AI has dramatically improved how precisely ads are targeted — higher revenue per user","Massive cost cuts made them one of the most efficient companies in tech"],bear:["Spending $15B+ per year on VR/metaverse with unclear returns","Young people increasingly prefer TikTok over Instagram","European data privacy regulations could cost billions in fines"]},
+  "AMZN":  {company:"Amazon",sector:"E-Commerce & Cloud",verdict:"Strong Buy",ac:"Strong Buy",price:"$185",target:"$230",ret:"+24%",risk:"Medium",rs:5,pe:"42x",rev:"+12%",margin:"9%",cap:"$2.0T",one:"AWS is a profit machine. E-commerce is finally adding huge margins too.",explain:"Amazon runs the world's biggest online store AND the world's biggest cloud platform (AWS). AWS is incredibly profitable and growing fast. Amazon is also now a top-5 advertising company, which most people don't realize.",bull:["AWS growing 17% and accelerating as AI demand surges","Advertising is now a $50B+ per year business — highly profitable","Operating margins expanding rapidly after years of heavy investment"],bear:["E-commerce margins are thin and Walmart, Temu, and Shein are competing hard","AWS growing slightly slower than Microsoft Azure","Massive AI infrastructure spending reduces short-term cash flow"]},
+  "TSLA":  {company:"Tesla",sector:"Electric Vehicles",verdict:"Hold",ac:"Hold",price:"$175",target:"$185",ret:"+6%",risk:"Very High",rs:9,pe:"52x",rev:"+1%",margin:"16%",cap:"$560B",one:"The EV pioneer is under pressure — competition is intense and growth has stalled.",explain:"Tesla makes electric cars, solar panels, and batteries. They were years ahead of everyone, but now every major carmaker sells EVs. Chinese brands like BYD are selling more EVs globally than Tesla. Growth has basically stopped.",bull:["Full Self-Driving software could be worth trillions if it works","Energy storage (Megapack) business growing 100%+ per year","Enormous brand loyalty and the best EV charging network in North America"],bear:["Car deliveries declining — BYD, Hyundai, and others are winning market share","Price cuts to stay competitive have crushed profit margins","CEO Elon Musk's political activities are damaging the brand significantly"]},
+  "AMD":   {company:"Advanced Micro Devices",sector:"Semiconductors",verdict:"Buy",ac:"Buy",price:"$160",target:"$200",ret:"+25%",risk:"High",rs:7,pe:"45x",rev:"+6%",margin:"5%",cap:"$260B",one:"The best challenger to NVIDIA in AI chips — gaining customers fast.",explain:"AMD makes CPUs and GPUs for PCs, servers, and AI. Their MI300X AI chip is winning customers who don't want to depend entirely on NVIDIA. AMD is riskier than NVIDIA but has more room to grow since it's cheaper.",bull:["MI300X AI chip winning major clients including Microsoft and Meta","Significant discount to NVIDIA despite very similar AI market exposure","Data centre revenue growing 80%+ year over year"],bear:["NVIDIA's software ecosystem (CUDA) is years ahead and very hard to replicate","Revenue forecasts have been cut multiple times — execution is inconsistent","Consumer PC business remains sluggish"]},
+  // ── FINANCE
+  "JPM":   {company:"JPMorgan Chase",sector:"Banking",verdict:"Buy",ac:"Buy",price:"$197",target:"$220",ret:"+12%",risk:"Medium",rs:5,pe:"12x",rev:"+23%",margin:"34%",cap:"$570B",one:"The world's most profitable bank — and it keeps getting stronger.",explain:"JPMorgan is the biggest bank in the United States. They make money from loans, credit cards, investment banking, and wealth management. Higher interest rates (like we have now) mean banks earn more on every loan.",bull:["Record $50B+ in annual profits — more than any bank in history","High interest rates are massively boosting income from loans","Best-managed bank in the world with a track record of outperforming competitors"],bear:["If interest rates fall significantly, loan income drops sharply","A recession causes loan defaults to spike — directly hurts profits","Banks are heavily regulated — government policy can change the game overnight"]},
+  "V":     {company:"Visa",sector:"Payment Networks",verdict:"Strong Buy",ac:"Buy",price:"$275",target:"$315",ret:"+15%",risk:"Low",rs:3,pe:"30x",rev:"+10%",margin:"54%",cap:"$564B",one:"Every card swipe anywhere on Earth — Visa takes a tiny cut.",explain:"Visa runs the world's biggest payment network. They don't lend money — they just process transactions and take a small fee. As the world shifts away from cash, more transactions flow through Visa. One of the best business models ever created.",bull:["Near-monopoly alongside Mastercard — almost impossible to disrupt","Zero credit risk — they just process payments, never lend","Digital payments and international travel drive steady volume growth"],bear:["Regulators could force them to lower the fees they charge merchants","Buy-now-pay-later apps could reduce traditional card usage over time","A global recession reduces spending and therefore transaction volume"]},
+  "GS":    {company:"Goldman Sachs",sector:"Investment Banking",verdict:"Buy",ac:"Buy",price:"$490",target:"$545",ret:"+11%",risk:"High",rs:7,pe:"14x",rev:"+16%",margin:"22%",cap:"$168B",one:"Wall Street's most elite investment bank — dealmaking is recovering.",explain:"Goldman Sachs is one of the most prestigious investment banks in the world. They make money from stock/bond trading, advising on mergers, and managing money for billionaires and institutions. Revenue is closely tied to financial market activity.",bull:["Investment banking and M&A advisory rebounding strongly after 2 slow years","Trading revenue at record highs as markets have been volatile","Premium brand attracts the best talent and biggest deals"],bear:["Revenue is extremely cyclical — crashes hard when markets slow","Consumer banking experiment (Marcus) was a costly failure","Heavy exposure to market volatility — a crash hurts quickly"]},
+  "BRK-B": {company:"Berkshire Hathaway",sector:"Conglomerate",verdict:"Buy",ac:"Buy",price:"$400",target:"$440",ret:"+10%",risk:"Low",rs:2,pe:"21x",rev:"+20%",margin:"15%",cap:"$870B",one:"Warren Buffett's empire — 90 companies, $160B cash, 60 years of beating the market.",explain:"Berkshire owns dozens of major companies (GEICO, BNSF Railway, Duracell) and large stakes in Apple, Coca-Cola, and American Express. Run by legendary investor Warren Buffett. It's a safe, diversified way to invest like Buffett.",bull:["$160 billion in cash ready to deploy when opportunities arise","Massively diversified — recession doesn't kill any single division","60-year track record of outperforming the market under Buffett"],bear:["Warren Buffett is 93 — succession is the biggest long-term risk","Company is so large it's very hard to find acquisitions that matter","Has underperformed the S&P 500 in recent years as tech surged"]},
+  "MA":    {company:"Mastercard",sector:"Payment Networks",verdict:"Strong Buy",ac:"Strong Buy",price:"$460",target:"$530",ret:"+15%",risk:"Low",rs:3,pe:"35x",rev:"+11%",margin:"47%",cap:"$430B",one:"Visa's twin — same amazing business model, slightly smaller.",explain:"Mastercard runs the second-largest payment network in the world, right behind Visa. Same model: process transactions, collect a small fee, take zero credit risk. As global digital payments grow, Mastercard grows.",bull:["Duopoly with Visa — together they process 80%+ of the world's card payments","Growing fast in emerging markets where cash is still dominant","Consistent double-digit revenue growth with expanding margins"],bear:["Same regulatory risks as Visa — fee caps could hurt","Crypto and fintech alternatives could chip away at card dominance","A global recession reduces transaction volume"]},
+  // ── TECH/GROWTH
+  "SHOP":  {company:"Shopify",sector:"E-Commerce Software",verdict:"Buy",ac:"Buy",price:"$78",target:"$95",ret:"+22%",risk:"High",rs:7,pe:"80x",rev:"+23%",margin:"15%",cap:"$100B",one:"The platform powering 2 million online stores — growing fast in new markets.",explain:"Shopify lets anyone build an online store. Over 2 million businesses use it, from tiny startups to major brands like Kylie Cosmetics. They make money on subscriptions and by taking a cut of every sale processed through their platform.",bull:["Merchant payments are now bigger than subscriptions — diversifying revenue","Expanding into enterprise B2B commerce — massive new market","Very high merchant loyalty — switching away from Shopify is painful"],bear:["Valuation is very high for a company still growing into profitability","Amazon is building competing tools directly targeting Shopify merchants","Sold its logistics business at a loss after an expensive failed bet"]},
+  "NFLX":  {company:"Netflix",sector:"Streaming Entertainment",verdict:"Buy",ac:"Buy",price:"$625",target:"$725",ret:"+16%",risk:"Medium",rs:6,pe:"40x",rev:"+15%",margin:"17%",cap:"$270B",one:"Streaming pioneer turned profit machine — password sharing crackdown worked.",explain:"Netflix is the world's biggest streaming service with 300M+ subscribers. After years of subscriber losses and competition fears, they cracked down on password sharing and added an ad-supported tier. Both moves massively boosted revenue.",bull:["Password sharing crackdown added tens of millions of paying subscribers","Ad-supported tier is growing fast and carries very high profit margins","Live sports and events (NFL, WWE) could drive the next wave of growth"],bear:["Competition from Disney+, HBO Max, Amazon Prime is intense and growing","Content costs are massive and hard to reduce without losing subscribers","Subscriber growth is slowing in North America — relies heavily on international"]},
+  "PLTR":  {company:"Palantir Technologies",sector:"AI & Data Analytics",verdict:"Hold",ac:"Hold",price:"$22",target:"$24",ret:"+9%",risk:"Very High",rs:9,pe:"200x",rev:"+21%",margin:"8%",cap:"$48B",one:"The data analytics company governments and militaries depend on — now selling AI to businesses.",explain:"Palantir builds software that helps governments and large companies analyse massive amounts of data. The US military, CIA, and many agencies rely on it. They're now aggressively pushing their AI platform (AIP) to private companies.",bull:["Government contracts provide stable long-term revenue competitors can't easily steal","Commercial AI platform (AIP) is growing very fast from a small base","One of the rare unprofitable-looking tech companies that is actually GAAP profitable"],bear:["Trading at 200x earnings — one of the most expensive stocks in the market","US commercial revenue growth has been inconsistent and sometimes disappointing","Founders control the company through special shares — limited accountability"]},
+  "COIN":  {company:"Coinbase",sector:"Cryptocurrency Exchange",verdict:"Hold",ac:"Hold",price:"$220",target:"$245",ret:"+11%",risk:"Very High",rs:10,pe:"35x",rev:"+108%",margin:"23%",cap:"$55B",one:"America's biggest crypto exchange — rides Bitcoin's waves up and down.",explain:"Coinbase is where millions of Americans buy Bitcoin, Ethereum, and other cryptocurrencies. When crypto prices go up, people trade more and Coinbase earns more in fees. When prices fall, their revenue falls with it. Extremely volatile.",bull:["Bitcoin ETF approval brought massive institutional money into crypto","Regulatory clarity in the US is improving — legitimises Coinbase's business","Base blockchain is growing into a real ecosystem with developer adoption"],bear:["Revenue almost entirely depends on crypto market sentiment — very unpredictable","Trading fees under pressure from competition","A crypto crash would devastate revenue almost overnight"]},
+  "SQ":    {company:"Block (Square)",sector:"Fintech",verdict:"Hold",ac:"Hold",price:"$70",target:"$80",ret:"+14%",risk:"High",rs:8,pe:"50x",rev:"+11%",margin:"5%",cap:"$43B",one:"Square terminals + Cash App — a fintech ecosystem trying to win small businesses and consumers.",explain:"Block (formerly Square) runs two main businesses: Square (payment terminals for small businesses) and Cash App (peer-to-peer money transfers and Bitcoin). They're trying to build a financial ecosystem for people who don't trust traditional banks.",bull:["Cash App has 55M+ monthly active users and is growing revenue per user","Square is deeply embedded in millions of small businesses","Bitcoin trading on Cash App provides high-margin revenue during crypto booms"],bear:["Competition from PayPal, Venmo, Stripe is fierce and margins are thin","Bitcoin dependence makes revenue very unpredictable","Loan defaults on their lending products could rise sharply in a recession"]},
+  "UBER":  {company:"Uber",sector:"Ride-Sharing & Delivery",verdict:"Buy",ac:"Buy",price:"$75",target:"$90",ret:"+20%",risk:"High",rs:7,pe:"25x",rev:"+14%",margin:"9%",cap:"$155B",one:"Finally profitable — Uber is becoming the operating system for urban mobility.",explain:"Uber started as a taxi app but now includes food delivery (Uber Eats), freight, and is building autonomous vehicle partnerships. They just became consistently profitable after years of losses — a major milestone investors were waiting for.",bull:["First full year of consistent GAAP profitability — the thesis is finally proven","Rides and Eats both growing double digits globally","Autonomous vehicle partnerships could massively reduce driver costs long-term"],bear:["Driver classification lawsuits could force major cost increases","Lyft, DoorDash, and regional players compete aggressively on price","Still burning cash in many international markets"]},
+  "ABNB":  {company:"Airbnb",sector:"Travel & Hospitality",verdict:"Buy",ac:"Buy",price:"$145",target:"$170",ret:"+17%",risk:"High",rs:7,pe:"35x",rev:"+12%",margin:"26%",cap:"$93B",one:"The world's biggest hotel chain — without owning a single room.",explain:"Airbnb connects people renting out their homes with travellers looking for a place to stay. They take a cut from both sides. Unlike hotels, Airbnb doesn't own any properties — so profit margins are much higher as they scale.",bull:["26% profit margins — more profitable than most traditional hotel chains","Growing fast in international markets, especially Asia","Experiences and long-term stays opening up new revenue streams"],bear:["Heavily dependent on travel sentiment — a recession hits hard","Cities worldwide are restricting Airbnb rentals to protect housing supply","Hosts can switch to competing platforms like VRBO easily"]},
+  "SPOT":  {company:"Spotify",sector:"Music Streaming",verdict:"Buy",ac:"Buy",price:"$335",target:"$390",ret:"+16%",risk:"High",rs:7,pe:"90x",rev:"+20%",margin:"9%",cap:"$66B",one:"The world's biggest music streaming app — finally turning profit into cash.",explain:"Spotify has 600M+ users and 240M+ paid subscribers — more than Apple Music, Amazon Music, and YouTube Music combined. They've been unprofitable for years but just became consistently profitable. Podcasts and audiobooks are their next big bet.",bull:["Clear market leader in streaming with 600M+ monthly active users","Turning profitable after years of losses — massive operating leverage ahead","Podcasts and audiobooks create new premium revenue beyond music"],bear:["Music labels take 70%+ of revenue — leaves very little for Spotify","Apple and Amazon can bundle competing streaming services at lower cost","Trading at 90x earnings — priced for perfection, no room for stumbles"]},
+  "PYPL":  {company:"PayPal",sector:"Fintech",verdict:"Hold",ac:"Hold",price:"$62",target:"$70",ret:"+13%",risk:"Medium",rs:6,pe:"15x",rev:"+7%",margin:"15%",cap:"$67B",one:"The original fintech company — now fighting for relevance against Cash App and Apple Pay.",explain:"PayPal was the internet's first major payment company. Over 400M people use it globally. But growth has slowed significantly as younger users prefer Cash App, Venmo (which PayPal owns), and Apple Pay for everyday transactions.",bull:["Venmo is growing fast, especially with teens and young adults","Cheap valuation at 15x earnings — much lower than fintech peers","Massive user base of 400M+ is hard to dislodge entirely"],bear:["Revenue growth has slowed to mid-single digits — not a growth story","Competition from Apple Pay, Google Pay, Cash App is intensifying","Lost PayPal branded checkout share to competitors like Stripe and Shop Pay"]},
+  // ── CONSUMER & MEDIA
+  "DIS":   {company:"Walt Disney",sector:"Entertainment & Media",verdict:"Hold",ac:"Hold",price:"$95",target:"$105",ret:"+11%",risk:"Medium",rs:6,pe:"50x",rev:"+3%",margin:"6%",cap:"$174B",one:"Parks are booming, but streaming is still losing money. Turnaround in progress.",explain:"Disney owns theme parks, Marvel, Star Wars, Pixar, Disney+, ESPN, and ABC. Parks are making record money. But Disney+ streaming has lost billions of dollars trying to compete with Netflix, and ESPN faces cord-cutting pressure.",bull:["Theme parks are hitting record attendance and revenue — deeply profitable","Disney has the most valuable IP library in the world (Marvel, Star Wars, Pixar)","Streaming getting much closer to profitability after massive cost cuts"],bear:["Disney+ has cost billions and subscriber growth is slowing","ESPN losing subscribers fast as people cut cable — existential threat","Expensive debt load from the Fox acquisition limits financial flexibility"]},
+  "SBUX":  {company:"Starbucks",sector:"Consumer Discretionary",verdict:"Hold",ac:"Hold",price:"$82",target:"$90",ret:"+10%",risk:"Medium",rs:5,pe:"22x",rev:"+1%",margin:"10%",cap:"$92B",one:"The world's coffee giant is struggling — same-store sales declining, new CEO trying to fix it.",explain:"Starbucks operates 36,000+ locations worldwide and is one of the world's most recognised brands. But sales have been declining — particularly in China and among price-sensitive US customers who feel Starbucks is getting too expensive.",bull:["New CEO Brian Niccol (who fixed Chipotle) has a credible turnaround plan","International expansion — especially in India — offers long runway for growth","Strong brand recognition and Rewards loyalty program with 30M+ members"],bear:["US same-store sales declining — customers finding it too expensive","China business struggling badly with intense local competition","Expensive menu customisation is slowing down service and frustrating customers"]},
+  "COST":  {company:"Costco",sector:"Retail",verdict:"Buy",ac:"Buy",price:"$870",target:"$1,000",ret:"+15%",risk:"Low",rs:3,pe:"52x",rev:"+5%",margin:"3%",cap:"$386B",one:"The warehouse retail model is brilliant — customers pay just to shop here.",explain:"Costco charges an annual membership fee ($65–$130) just for the privilege of shopping there. The membership fees are almost pure profit. The products are sold at near-cost. This model creates incredibly loyal customers who keep renewing.",bull:["Membership renewal rate of 93% — customers almost never quit","Recession-resistant: people actually trade down to Costco when money is tight","International expansion in Asia and Europe is early and growing fast"],bear:["Trades at 52x earnings — very expensive for a low-margin grocery store","Revenue growth is slow by tech standards — this is not a high-growth stock","E-commerce competition from Amazon could pressure membership value"]},
+  "MCD":   {company:"McDonald's",sector:"Fast Food",verdict:"Buy",ac:"Buy",price:"$285",target:"$320",ret:"+12%",risk:"Low",rs:2,pe:"22x",rev:"+3%",margin:"32%",cap:"$205B",one:"The world's most recognisable restaurant — and a real estate empire underneath.",explain:"McDonald's is one of the most profitable businesses ever built. Most locations are owned by franchisees who pay McDonald's fees and rent. McDonald's doesn't really sell burgers — it sells a franchise system and owns the land under stores.",bull:["32% profit margin — extraordinary for a restaurant chain","Nearly all revenue comes from royalties and rent — very stable and predictable","International growth in India, Africa, and Asia is early but significant"],bear:["Value perception challenge — customers feel McDonald's is no longer cheap","Minimum wage increases raise costs for franchisees, creating tension","Bird flu has driven up egg and chicken prices, pressuring costs"]},
+  // ── ENERGY & MATERIALS
+  "XOM":   {company:"ExxonMobil",sector:"Oil & Gas",verdict:"Buy",ac:"Buy",price:"$112",target:"$128",ret:"+14%",risk:"Medium",rs:5,pe:"14x",rev:"-5%",margin:"9%",cap:"$446B",one:"The world's biggest oil company — and one of the best-run dividend payers.",explain:"ExxonMobil explores for and produces oil and natural gas worldwide. When oil prices are high, they print money. They also pay a consistent and growing dividend, making it a favourite for income-focused investors.",bull:["One of the lowest production costs in the industry — profitable even at lower oil prices","Consistent dividend growth for 40+ years — considered a 'dividend aristocrat'","Pioneer acquisition significantly expands low-cost US shale production"],bear:["Revenue tied directly to oil prices — a crash in oil hurts badly","Long-term pressure from the global shift to electric vehicles and clean energy","Climate regulations could increase costs and restrict drilling over time"]},
+  // ── HEALTHCARE
+  "JNJ":   {company:"Johnson & Johnson",sector:"Healthcare",verdict:"Buy",ac:"Buy",price:"$155",target:"$175",ret:"+13%",risk:"Low",rs:2,pe:"15x",rev:"+3%",margin:"20%",cap:"$373B",one:"The safest healthcare company — pharmaceuticals, medical devices, and 60 years of dividend growth.",explain:"Johnson & Johnson makes pharmaceuticals, medical devices, and consumer health products. They've paid and grown their dividend for 60+ consecutive years. One of the most dependable, conservative stocks you can own.",bull:["60+ years of consecutive dividend increases — one of the longest streaks ever","New pharmaceutical pipeline with several blockbuster drugs","Medical devices business growing as global population ages"],bear:["Major talcum powder lawsuit liability still unresolved — billions at risk","Lost the consumer brands division (Band-Aid, Tylenol) in a 2023 spin-off","Pharmaceutical patents expire — generic competition eats into drug revenue"]},
+  "LLY":   {company:"Eli Lilly",sector:"Pharmaceuticals",verdict:"Strong Buy",ac:"Strong Buy",price:"$750",target:"$920",ret:"+23%",risk:"High",rs:7,pe:"60x",rev:"+36%",margin:"24%",cap:"$713B",one:"Ozempic's rival — Lilly makes Mounjaro, the weight-loss drug that could change healthcare.",explain:"Eli Lilly makes Mounjaro and Zepbound — GLP-1 weight-loss and diabetes drugs that are selling faster than they can manufacture them. The global demand for effective weight-loss drugs is essentially unlimited, and Lilly has the best product.",bull:["GLP-1 drugs (Mounjaro/Zepbound) growing 100%+ and supply can't keep up with demand","Weight-loss drugs proven to reduce heart attacks, kidney disease, and more — expanding uses","Pipeline includes Alzheimer's treatment (donanemab) with blockbuster potential"],bear:["Trading at 60x earnings — very expensive, any setback would crush the stock","Manufacturing capacity is a real bottleneck — limiting how fast they can grow","Competition from Novo Nordisk (Ozempic) is intense and getting stronger"]},
+  // ── CANADIAN STOCKS
+  "SHOP.TO":{company:"Shopify (TSX)",sector:"E-Commerce Software",verdict:"Buy",ac:"Buy",price:"C$105",target:"C$125",ret:"+19%",risk:"High",rs:7,pe:"80x",rev:"+23%",margin:"15%",cap:"C$135B",one:"Canada's biggest tech company — powering 2 million online stores worldwide.",explain:"Shopify is Canada's most valuable tech company. It lets anyone build an online store and powers brands worldwide. Listed on both NYSE and TSX. Same business, just priced in Canadian dollars on the TSX.",bull:["Global e-commerce platform with very high merchant loyalty","Enterprise expansion into large businesses opening massive new market","Payments revenue growing faster than subscriptions"],bear:["Very high valuation for a company still maturing its profit margins","Amazon directly competing for merchant tools","Shopify has reinvested aggressively — profitability is still relatively new"]},
+  "RY.TO": {company:"Royal Bank of Canada",sector:"Banking",verdict:"Buy",ac:"Buy",price:"C$140",target:"C$158",ret:"+13%",risk:"Low",rs:3,pe:"12x",rev:"+8%",margin:"27%",cap:"C$197B",one:"Canada's biggest bank — steady, reliable, and growing internationally.",explain:"Royal Bank (RBC) is the largest bank in Canada by market cap. Like all Canadian banks, it operates in a very stable, oligopolistic market with limited competition. They just acquired HSBC Canada which significantly grows their footprint.",bull:["Canadian banking is one of the most stable industries in the world — near-oligopoly","HSBC Canada acquisition significantly boosts market share","Consistent dividend payer that has increased dividends for 13+ consecutive years"],bear:["Canadian housing market risks — high household debt could lead to loan defaults","Rising interest rates are squeezing Canadian homeowners, increasing default risk","Growth is slow by global standards"]},
+  "TD.TO": {company:"TD Bank",sector:"Banking",verdict:"Hold",ac:"Hold",price:"C$79",target:"C$86",ret:"+9%",risk:"Medium",rs:5,pe:"11x",rev:"-3%",margin:"22%",cap:"C$144B",one:"Canada's second-largest bank — navigating a major US money laundering scandal.",explain:"TD Bank is Canada's second-largest bank with a major US retail banking presence. They were fined $3B+ by US regulators for failing to prevent money laundering. New leadership is focused on rebuilding compliance and trust.",bull:["One of the largest retail banking networks in North America","Attractive dividend yield (~5%) while waiting for turnaround","Very cheap valuation compared to other Canadian banks — priced for bad news"],bear:["US regulatory investigation fines totalled $3B+ — ongoing reputational damage","US banking expansion is now restricted by regulators until compliance improves","Revenue declining as they restructure — recovery will take years"]},
+  "CNR.TO":{company:"Canadian National Railway",sector:"Transportation",verdict:"Buy",ac:"Buy",price:"C$155",target:"C$175",ret:"+13%",risk:"Low",rs:3,pe:"20x",rev:"+3%",margin:"33%",cap:"C$102B",one:"Canada's essential railway — if it moves across Canada, CN Rail probably moved it.",explain:"Canadian National Railway is a near-monopoly transporting goods across Canada and into the US. They move grain, oil, cars, lumber, and consumer goods. Railways have extremely high barriers to entry — you can't just build a new railway.",bull:["Near-monopoly with one of the most efficient railway networks in North America","33% profit margins — railways are extraordinarily profitable at scale","Essential infrastructure — demand remains stable regardless of economic conditions"],bear:["Revenue growth is slow — this is a steady compounder, not a high-growth story","Labour disputes can disrupt operations and cost significant revenue","Exposed to commodity price cycles, especially grain and oil prices"]},
+  "ENB.TO":{company:"Enbridge",sector:"Energy Infrastructure",verdict:"Buy",ac:"Buy",price:"C$56",target:"C$63",ret:"+13%",risk:"Low",rs:3,pe:"18x",rev:"+7%",margin:"12%",cap:"C$120B",one:"Canada's energy highway — the pipelines that move most of Canada's oil.",explain:"Enbridge operates the largest oil and gas pipeline network in North America. They move 30% of all crude oil produced in North America. Pipeline companies are like toll roads — they charge fees regardless of oil prices.",bull:["Incredibly stable cash flows — they charge fees on volume, not tied to oil prices","~7% dividend yield — one of the highest among reliable large companies","Major US natural gas utility acquisitions significantly diversify revenue"],bear:["Massive debt load from recent acquisitions increases financial risk","ESG investors increasingly avoid pipeline companies","Pipeline expansion projects face regulatory and Indigenous rights challenges"]},
+};
+
+// Aliases for common searches
+const ALIASES = {
+  "BRKB":"BRK-B","BRK.B":"BRK-B","BERKSHIRE":"BRK-B",
+  "GOOGLE":"GOOGL","ALPHABET":"GOOGL",
+  "FACEBOOK":"META",
+  "APPLE":"AAPL",
+  "MICROSOFT":"MSFT",
+  "AMAZON":"AMZN",
+  "TESLA":"TSLA",
+  "NVIDIA":"NVDA",
+  "NETFLIX":"NFLX",
+  "DISNEY":"DIS","WALT DISNEY":"DIS",
+  "STARBUCKS":"SBUX",
+  "COSTCO":"COST",
+  "MCDONALDS":"MCD","MCDONALD'S":"MCD",
+  "EXXON":"XOM","EXXONMOBIL":"XOM",
+  "JOHNSON":"JNJ",
+  "LILLY":"LLY","ELI LILLY":"LLY",
+  "PAYPAL":"PYPL",
+  "BLOCK":"SQ","SQUARE":"SQ",
+  "MASTERCARD":"MA",
+  "GOLDMAN":"GS","GOLDMAN SACHS":"GS",
+  "JPMORGAN":"JPM","JP MORGAN":"JPM",
+  "UBER":"UBER",
+  "AIRBNB":"ABNB",
+  "SPOTIFY":"SPOT",
+  "SHOPIFY":"SHOP","SHOPIFY TSX":"SHOP.TO",
+  "ROYAL BANK":"RY.TO","RBC":"RY.TO",
+  "TD":"TD.TO","TD BANK":"TD.TO",
+  "CN RAIL":"CNR.TO","CANADIAN NATIONAL":"CNR.TO",
+  "ENBRIDGE":"ENB.TO",
+  "PALANTIR":"PLTR",
+  "COINBASE":"COIN",
+};
+
+function lookupStock(input) {
+  const raw = input.trim().toUpperCase().replace(/\./g,"-");
+  // Direct lookup
+  if(STOCKS[raw]) return {...STOCKS[raw], ticker:raw};
+  // Alias lookup
+  if(ALIASES[raw]) { const k=ALIASES[raw]; if(STOCKS[k]) return {...STOCKS[k], ticker:k}; }
+  // Fuzzy company name search
+  const lower = input.toLowerCase();
+  for(const [k,v] of Object.entries(STOCKS)) {
+    if(v.company.toLowerCase().includes(lower)) return {...v, ticker:k};
+  }
+  return null;
+}
+
+function StockAnalyzer({ onBack, country }) {
+  const [query, setQuery]     = useState("");
+  const [result, setResult]   = useState(null);
+  const [error, setError]     = useState(null);
+  const [history, setHistory] = useState([]);
+
+  const CHIPS = country==="CA"
+    ? [{t:"NVDA",e:"🟢"},{t:"AAPL",e:"🍎"},{t:"TSLA",e:"⚡"},{t:"MSFT",e:"🔵"},{t:"SHOP.TO",e:"🛍️"},{t:"RY.TO",e:"🏦"},{t:"AMZN",e:"📦"},{t:"META",e:"👾"}]
+    : [{t:"NVDA",e:"🟢"},{t:"AAPL",e:"🍎"},{t:"TSLA",e:"⚡"},{t:"MSFT",e:"🔵"},{t:"AMZN",e:"📦"},{t:"META",e:"👾"},{t:"GOOGL",e:"🔍"},{t:"AMD",e:"🔴"}];
+
+  function analyze(ticker) {
+    const raw = (ticker||query).trim();
+    if(!raw) return;
+    setError(null);
+    const found = lookupStock(raw);
+    if(found) {
+      setResult(found);
+      setQuery(found.ticker);
+      setHistory(h=>[{ticker:found.ticker,verdict:found.verdict},...h.filter(x=>x.ticker!==found.ticker)].slice(0,8));
+    } else {
+      setResult(null);
+      setError(`We don't have "${raw.toUpperCase()}" in our database yet. Try one of the popular stocks below — we cover 30+ major US and Canadian stocks.`);
+    }
+  }
+
+  const vs = result ? (VERDICT_STYLES[result.verdict]||VERDICT_STYLES["Hold"]) : null;
+  const riskColor = !result ? T.textMuted : result.risk==="Low"?"#1C604F":result.risk==="Medium"?"#8A6914":result.risk==="High"?"#B85C2A":"#A83030";
+
+  return (
+    <div style={{minHeight:"100vh", background:T.bg, fontFamily:"'Instrument Sans',sans-serif", color:T.text}}>
+
+      {/* Header */}
+      <div style={{borderBottom:`1px solid ${T.border}`, background:T.card, padding:"14px 24px", display:"flex", alignItems:"center", gap:14, flexWrap:"wrap", position:"sticky", top:0, zIndex:10}}>
+        <button onClick={onBack} style={{background:"transparent", border:`1px solid ${T.border}`, borderRadius:8, color:T.textMuted, padding:"7px 14px", cursor:"pointer", fontFamily:"'Instrument Sans',sans-serif", fontSize:13}}>← Back to Portfolio</button>
+        <div style={{flex:1}}>
+          <div style={{fontFamily:"'Playfair Display',serif", fontSize:20, fontWeight:600}}>Stock Analyser</div>
+          <div style={{fontSize:11, color:T.textMuted, marginTop:1}}>30+ stocks covered · Type any ticker or company name</div>
+        </div>
+        {history.length>0 && (
+          <div style={{display:"flex", gap:6, flexWrap:"wrap"}}>
+            {history.map((h,i)=>(
+              <button key={i} onClick={()=>analyze(h.ticker)} style={{
+                background:VERDICT_STYLES[h.verdict]?.bg||"#111", border:`1px solid ${VERDICT_STYLES[h.verdict]?.border||T.border}`,
+                borderRadius:6, padding:"4px 10px", cursor:"pointer",
+                fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:VERDICT_STYLES[h.verdict]?.text||T.textMuted,
+              }}>{h.ticker}</button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div style={{maxWidth:860, margin:"0 auto", padding:"24px 20px"}}>
+
+        {/* Search */}
+        <div style={{background:T.card, border:`1.5px solid ${T.border}`, borderRadius:16, padding:"18px 22px", marginBottom:20, boxShadow:"0 2px 12px rgba(40,30,20,0.06)"}}>
+          <div style={{display:"flex", gap:12, marginBottom:16}}>
+            <input
+              value={query}
+              onChange={e=>setQuery(e.target.value)}
+              onKeyDown={e=>e.key==="Enter"&&analyze()}
+              placeholder="Type a ticker or company name — e.g. NVDA, Apple, BRK-B..."
+              style={{flex:1, background:T.surface, border:`1px solid ${T.border}`, borderRadius:10, padding:"12px 16px", fontFamily:"'Instrument Sans',sans-serif", fontSize:15, color:T.text, outline:"none"}}
+            />
+            <button onClick={()=>analyze()} className="btn-primary" style={{
+              background:T.gradGreen, color:T.btnText, border:"none",
+              borderRadius:10, padding:"12px 26px", cursor:"pointer",
+              fontFamily:"'Instrument Sans',sans-serif", fontSize:14, fontWeight:600, whiteSpace:"nowrap",
+            }}>Analyse →</button>
+          </div>
+          <div style={{display:"flex", gap:7, flexWrap:"wrap", alignItems:"center"}}>
+            <span style={{fontSize:11, color:T.textMuted, flexShrink:0, marginRight:2}}>Quick picks:</span>
+            {CHIPS.map(s=>(
+              <button key={s.t} onClick={()=>analyze(s.t)} style={{
+                background:T.surface, border:`1px solid ${T.border}`, borderRadius:20,
+                padding:"4px 11px", cursor:"pointer",
+                fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:T.textDim, transition:"all 0.15s",
+              }}
+              onMouseEnter={e=>{e.currentTarget.style.borderColor=T.green;e.currentTarget.style.color=T.green;}}
+              onMouseLeave={e=>{e.currentTarget.style.borderColor=T.border;e.currentTarget.style.color=T.textDim;}}
+              >{s.e} {s.t}</button>
+            ))}
+          </div>
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div style={{background:"#3d0d0d", border:"1px solid #8A3030", borderRadius:12, padding:"16px 20px", color:"#fca5a5", fontSize:14, lineHeight:1.7, marginBottom:16}}>
+            <div style={{fontWeight:700, marginBottom:4}}>⚠ Stock not found</div>
+            {error}
+          </div>
+        )}
+
+        {/* Result */}
+        {result && (
+          <div style={{animation:"fadeUp 0.4s cubic-bezier(0.22,1,0.36,1) both"}}>
+
+            {/* Verdict banner */}
+            <div style={{background:vs.bg, border:`1.5px solid ${vs.border}`, borderRadius:16, padding:"22px 26px", marginBottom:14, display:"flex", gap:18, alignItems:"center", flexWrap:"wrap"}}>
+              <div style={{fontSize:42}}>{vs.icon}</div>
+              <div style={{flex:1, minWidth:180}}>
+                <div style={{fontSize:10, fontWeight:700, color:vs.text, letterSpacing:"0.2em", marginBottom:4}}>ANALYST VERDICT</div>
+                <div style={{fontFamily:"'Playfair Display',serif", fontSize:32, fontWeight:700, color:vs.text, lineHeight:1}}>{result.verdict}</div>
+                <div style={{fontSize:13, color:"rgba(255,255,255,0.5)", marginTop:8, lineHeight:1.6, maxWidth:360}}>{result.one}</div>
+              </div>
+              <div style={{textAlign:"center"}}>
+                <div style={{fontSize:10, color:"rgba(255,255,255,0.45)", letterSpacing:"0.1em", marginBottom:4}}>CURRENT PRICE</div>
+                <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:38, fontWeight:700, color:vs.text, lineHeight:1}}>{result.price}</div>
+              </div>
+              <div style={{textAlign:"center", borderLeft:"1px solid rgba(255,255,255,0.12)", paddingLeft:20}}>
+                <div style={{fontSize:10, color:"rgba(255,255,255,0.45)", letterSpacing:"0.1em", marginBottom:4}}>🎯 PRICE TARGET</div>
+                <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:38, fontWeight:700, color:vs.text, lineHeight:1}}>{result.target}</div>
+                <div style={{fontSize:15, fontWeight:700, color:result.ret.startsWith("+")?"#4ade80":"#f87171", marginTop:6}}>{result.ret} upside</div>
+              </div>
+            </div>
+
+            {/* What is it + Risk */}
+            <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, marginBottom:14}}>
+              <div style={{background:T.card, border:`1px solid ${T.border}`, borderRadius:14, padding:"18px 22px"}}>
+                <SectionLabel>What does this company do?</SectionLabel>
+                <div style={{fontFamily:"'Playfair Display',serif", fontSize:18, fontWeight:600, marginBottom:4}}>{result.company}</div>
+                <div style={{fontSize:12, color:T.green, marginBottom:12, fontWeight:600}}>{result.ticker} · {result.sector}</div>
+                <div style={{fontSize:13, color:T.textDim, lineHeight:1.85}}>{result.explain}</div>
+              </div>
+              <div style={{background:T.card, border:`1px solid ${T.border}`, borderRadius:14, padding:"18px 22px"}}>
+                <SectionLabel>How risky is it?</SectionLabel>
+                <div style={{display:"flex", alignItems:"baseline", gap:10, marginBottom:8}}>
+                  <div style={{fontFamily:"'Playfair Display',serif", fontSize:26, fontWeight:700, color:riskColor}}>{result.risk}</div>
+                  <div style={{fontSize:12, color:T.textMuted}}>risk · {result.rs}/10</div>
+                </div>
+                <div style={{height:6, background:T.surface, borderRadius:3, overflow:"hidden", marginBottom:16}}>
+                  <div style={{height:"100%", width:`${result.rs*10}%`, background:`linear-gradient(90deg, #1C604F, ${riskColor})`, borderRadius:3}}/>
+                </div>
+                <SectionLabel>Key Numbers</SectionLabel>
+                <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:8}}>
+                  {[["P/E Ratio",result.pe,"What you pay per $1 of profit"],["Revenue Growth",result.rev,"How fast sales are growing"],["Profit Margin",result.margin,"How much profit per $1 of sales"],["Market Cap",result.cap,"Total company value"]].map(([k,v,tip])=>(
+                    <Tooltip key={k} text={tip}>
+                      <div style={{background:T.surface, borderRadius:8, padding:"10px 12px", cursor:"help", width:"100%"}}>
+                        <div style={{fontSize:10, color:T.textMuted, marginBottom:4, textTransform:"uppercase", letterSpacing:"0.08em"}}>{k}</div>
+                        <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:20, fontWeight:700, color:T.text}}>{v}</div>
+                      </div>
+                    </Tooltip>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Bull & Bear */}
+            <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, marginBottom:14}}>
+              <div style={{background:"#0a2e1a", border:"1px solid #1C604F", borderRadius:14, padding:"18px 22px"}}>
+                <SectionLabel color="#4ade80">🐂 Reasons to Buy</SectionLabel>
+                {result.bull.map((p,i)=>(
+                  <div key={i} style={{display:"flex", gap:10, marginBottom:12, alignItems:"flex-start"}}>
+                    <span style={{color:"#4ade80", fontSize:14, flexShrink:0}}>✓</span>
+                    <span style={{fontSize:13, color:"rgba(255,255,255,0.78)", lineHeight:1.7}}>{p}</span>
+                  </div>
+                ))}
+              </div>
+              <div style={{background:"#2e0a0a", border:"1px solid #8A3030", borderRadius:14, padding:"18px 22px"}}>
+                <SectionLabel color="#f87171">🐻 Reasons to be Careful</SectionLabel>
+                {result.bear.map((p,i)=>(
+                  <div key={i} style={{display:"flex", gap:10, marginBottom:12, alignItems:"flex-start"}}>
+                    <span style={{color:"#f87171", fontSize:14, flexShrink:0}}>✗</span>
+                    <span style={{fontSize:13, color:"rgba(255,255,255,0.78)", lineHeight:1.7}}>{p}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Disclaimer */}
+            <div style={{background:T.surface, border:`1px solid ${T.border}`, borderRadius:10, padding:"12px 16px", display:"flex", gap:10}}>
+              <span style={{fontSize:14, flexShrink:0}}>⚠</span>
+              <p style={{fontSize:11, color:T.textMuted, lineHeight:1.8, margin:0}}>
+                For educational purposes only — not financial advice. Data reflects analyst consensus estimates and may be outdated. Always do your own research before investing real money.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Empty state */}
+        {!result && !error && (
+          <div style={{textAlign:"center", padding:"50px 20px", color:T.textMuted}}>
+            <div style={{fontSize:44, marginBottom:14}}>📊</div>
+            <div style={{fontFamily:"'Playfair Display',serif", fontSize:20, color:T.textDim, marginBottom:8}}>Pick any stock to analyse</div>
+            <div style={{fontSize:14, lineHeight:1.9}}>Click any chip above, or type a ticker.<br/><span style={{fontSize:12}}>Don't know the ticker? Type the company name — e.g. "Apple" or "Netflix".</span></div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAIN APP
+// ─────────────────────────────────────────────────────────────────────────────
+function RoboAdvisor() {
+  const [phase, setPhase]       = useState("country");
+  const [showStocks, setShowStocks] = useState(false);
+  const [country, setCountry]   = useState(null);
+  const [qIdx, setQIdx]         = useState(0);
+  const [scores, setScores]     = useState([]);
+  const [wantsSimple, setWantsSimple] = useState(false);
+  const [profile, setProfile]   = useState(null);
+  const [inputs, setInputs]     = useState({initial:25000, monthly:500, years:20});
+  const [results, setResults]   = useState(null);
+  const [tab, setTab]           = useState("allocation");
+  const [stressOpen, setStressOpen] = useState(null);
+  const [generating, setGenerating] = useState(false);
+  const [animKey, setAnimKey]   = useState(0);
+
+  useEffect(()=>{
+    if(!document.getElementById("robo-css")) {
+      const el = document.createElement("style");
+      el.id = "robo-css";
+      el.textContent = GLOBAL_CSS;
+      document.head.appendChild(el);
+    }
+  },[]);
+
+  const TAB_IDS = ["allocation","projection","montecarlo","stress","tax","metrics","getstarted"];
+  useEffect(()=>{
+    if(phase!=="results") return;
+    function handleKey(e) {
+      if(e.key==="ArrowRight") setTab(t=>{ const i=TAB_IDS.indexOf(t); return TAB_IDS[(i+1)%TAB_IDS.length]; });
+      if(e.key==="ArrowLeft")  setTab(t=>{ const i=TAB_IDS.indexOf(t); return TAB_IDS[(i-1+TAB_IDS.length)%TAB_IDS.length]; });
+    }
+    window.addEventListener("keydown", handleKey);
+    return ()=>window.removeEventListener("keydown", handleKey);
+  },[phase, tab]);
+
+  const cfg       = country ? COUNTRY_CONFIG[country] : null;
+  const STATS     = country==="CA" ? STATS_CA : STATS_US;
+  const CORR      = country==="CA" ? CORR_CA  : CORR_US;
+  const PORTFOLIOS= country==="CA" ? PORTFOLIOS_CA : PORTFOLIOS_US;
+  const weights   = (profile && PORTFOLIOS[profile]) || null;
+  const sym       = cfg?.symbol || "C$";
+  const fmt$      = n => fmtMoney(n, sym);
+  const pc        = profile ? PROFILE_COLORS[profile] : T.green;
+
+  function go(nextPhase) { setAnimKey(k=>k+1); setTimeout(()=>setPhase(nextPhase), 50); }
+  function selectCountry(c) { setCountry(c); go("quiz"); }
+  const [selectedOpt, setSelectedOpt] = useState(null);
+  function answer(s, idx) {
+    setSelectedOpt(idx);
+    const ns = [...scores, s]; setScores(ns);
+    // detect "set it and forget it" answers on the involvement question (index 4)
+    if(qIdx===4 && s<=2) setWantsSimple(true);
+    if(qIdx < QUIZ.length-1) {
+      setTimeout(()=>{ setSelectedOpt(null); setAnimKey(k=>k+1); setTimeout(()=>setQIdx(qIdx+1),50); }, 260);
+    } else {
+      setTimeout(()=>{ setProfile(scoreToProfile(ns.reduce((a,b)=>a+b,0))); go("inputs"); }, 300);
+    }
+  }
+  function generate() {
+    setGenerating(true);
+    setTimeout(()=>{
+      const w  = PORTFOLIOS[profile];
+      const s  = portStats(w, STATS, CORR, cfg.riskFree);
+      const g  = growthPath(inputs.initial, inputs.monthly, s.ret, inputs.years);
+      const mc = monteCarlo(inputs.initial, inputs.monthly, s.ret, s.std, inputs.years, 600);
+      setResults({stats:s, growth:g, mc});
+      setGenerating(false); setPhase("results"); setTab("allocation");
+    }, 1300);
+  }
+  function restart() {
+    setScores([]); setQIdx(0); setProfile(null); setResults(null); setCountry(null);
+    setSelectedOpt(null); setStressOpen(null); setGenerating(false); setWantsSimple(false);
+    go("country");
+  }
+
+  const pageStyle = {
+    minHeight:"100vh", background:T.bg,
+    fontFamily:"'Instrument Sans',sans-serif", color:T.text,
+  };
+  const cardStyle = {
+    background:T.card, border:`1px solid ${T.border}`,
+    borderRadius:14, padding:"24px 28px", marginBottom:18,
+    boxShadow:"0 1px 8px rgba(40,30,20,0.05)",
+  };
+
+  if(showStocks) return <StockAnalyzer onBack={()=>setShowStocks(false)} />;
+
+  // ── COUNTRY SELECT ──────────────────────────────────────────────────────────
+  if(phase==="country") return (
+    <div className="grain" style={{...pageStyle, display:"flex", alignItems:"center", justifyContent:"center", minHeight:"100vh", position:"relative", overflow:"hidden"}}>
+      {/* Decorative rings */}
+      <div style={{position:"absolute", top:"50%", left:"50%", transform:"translate(-50%,-50%)", width:700, height:700, border:"1px solid rgba(28,96,79,0.07)", borderRadius:"50%", pointerEvents:"none"}}/>
+      <div style={{position:"absolute", top:"50%", left:"50%", transform:"translate(-50%,-50%)", width:500, height:500, border:"1px solid rgba(28,96,79,0.05)", borderRadius:"50%", pointerEvents:"none"}}/>
+      {/* Corner accents */}
+      <div style={{position:"absolute", top:32, left:32, width:40, height:40, borderTop:`1.5px solid ${T.green}`, borderLeft:`1.5px solid ${T.green}`, opacity:0.25, pointerEvents:"none"}}/>
+      <div style={{position:"absolute", bottom:32, right:32, width:40, height:40, borderBottom:`1.5px solid ${T.green}`, borderRight:`1.5px solid ${T.green}`, opacity:0.25, pointerEvents:"none"}}/>
+
+      <div key={animKey} className="fade-up" style={{maxWidth:560, padding:"40px 24px", textAlign:"center", width:"100%", position:"relative", zIndex:1}}>
+
+        {/* Eyebrow pill */}
+        <div style={{
+          display:"inline-flex", alignItems:"center", gap:8,
+          fontFamily:"'Instrument Sans',sans-serif", fontSize:11, fontWeight:600,
+          color:T.textMuted, letterSpacing:"0.2em", marginBottom:32,
+          padding:"7px 18px", border:`1px solid ${T.border}`, borderRadius:24,
+          background:T.card,
+        }}>
+          <span style={{width:6, height:6, background:T.green, borderRadius:"50%", display:"inline-block", animation:"profilePulse 2.5s ease infinite"}}/>
+          Portfolio Intelligence
+        </div>
+
+        <h1 style={{
+          fontFamily:"'Playfair Display',serif", fontSize:"clamp(36px,5.5vw,58px)",
+          fontWeight:700, lineHeight:1.05, margin:"0 0 6px", letterSpacing:"-0.025em", color:T.text,
+        }}>Build Your</h1>
+        <h1 style={{
+          fontFamily:"'Playfair Display',serif", fontSize:"clamp(36px,5.5vw,58px)",
+          fontWeight:400, fontStyle:"italic", lineHeight:1.1, margin:"0 0 32px", letterSpacing:"-0.02em",
+          color:T.green,
+        }}>Personal Portfolio</h1>
+
+        <p style={{
+          color:T.textDim, fontSize:16, lineHeight:1.9, maxWidth:400, margin:"0 auto 48px",
+          fontFamily:"'Instrument Sans',sans-serif",
+        }}>
+          ETF allocations, tax accounts, and projections —<br/>tailored to your country and risk profile.
+        </p>
+
+        <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, maxWidth:460, margin:"0 auto"}}>
+          {[
+            {code:"CA", flag:"🍁", name:"Canada",        sub:"TFSA · RRSP · FHSA\nTSX ETFs · CAD",      highlight:true},
+            {code:"US", flag:"🇺🇸", name:"United States", sub:"Roth IRA · 401(k)\nNYSE/NASDAQ ETFs · USD"},
+          ].map(c=>(
+            <button key={c.code} onClick={()=>selectCountry(c.code)}
+              className="card-hover"
+              style={{
+                background: c.highlight ? `rgba(28,96,79,0.04)` : T.card,
+                border:`1.5px solid ${c.highlight ? `rgba(28,96,79,0.25)` : T.border}`,
+                borderRadius:16, padding:"32px 20px", cursor:"pointer",
+                textAlign:"center", color:T.text,
+                boxShadow: c.highlight ? "0 4px 20px rgba(28,96,79,0.09)" : "0 2px 10px rgba(40,30,20,0.05)",
+              }}>
+              <div style={{fontSize:42, marginBottom:14, lineHeight:1}}>{c.flag}</div>
+              <div style={{fontFamily:"'Playfair Display',serif", fontSize:20, fontWeight:600, color:T.text, marginBottom:10}}>{c.name}</div>
+              <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:12, color:T.textMuted, lineHeight:1.9, whiteSpace:"pre-line"}}>{c.sub}</div>
+              {c.highlight && (
+                <div style={{
+                  marginTop:16, fontFamily:"'Instrument Sans',sans-serif", fontSize:10, fontWeight:700,
+                  background:T.green, color:T.btnText, padding:"4px 14px", borderRadius:20,
+                  display:"inline-block", letterSpacing:"0.1em",
+                }}>MOST POPULAR</div>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Methodology byline */}
+        <div style={{
+          marginTop:40, display:"flex", gap:16, justifyContent:"center", flexWrap:"wrap",
+          fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:T.textMuted,
+          letterSpacing:"0.08em",
+        }}>
+          {["Modern Portfolio Theory","Monte Carlo (600 paths)","8×8 Covariance Matrix","Markowitz 1952"].map(t=>(
+            <span key={t} style={{
+              padding:"4px 12px", border:`1px solid ${T.border}`,
+              borderRadius:20, background:T.card,
+            }}>{t}</span>
+          ))}
+        </div>
+
+        {/* Stock Analyzer CTA */}
+        <div style={{marginTop:32, paddingTop:32, borderTop:`1px solid ${T.border}`}}>
+          <div style={{fontSize:12, color:T.textMuted, marginBottom:14}}>Not sure about a specific stock?</div>
+          <button onClick={()=>setShowStocks(true)} className="btn-ghost" style={{
+            background:"transparent", border:`1.5px solid ${T.border}`,
+            borderRadius:12, padding:"14px 32px", cursor:"pointer",
+            fontFamily:"'Instrument Sans',sans-serif", fontSize:14, fontWeight:600,
+            color:T.textDim, display:"inline-flex", alignItems:"center", gap:10,
+          }}>
+            🔍 Open Stock Analyser <span style={{fontSize:11, color:T.textMuted, fontWeight:400}}>— AI-powered</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // ── QUIZ ────────────────────────────────────────────────────────────────────
+  if(phase==="quiz") return (
+    <div style={{...pageStyle, display:"flex", alignItems:"center", justifyContent:"center", minHeight:"100vh"}}>
+      <div style={{maxWidth:620, width:"100%", padding:"40px 24px"}}>
+
+        <div style={{display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:32}}>
+          <div>
+            <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, fontWeight:600, color:T.textMuted, letterSpacing:"0.18em", marginBottom:8}}>
+              {cfg.flag} RISK ASSESSMENT
+            </div>
+            <div style={{fontFamily:"'Playfair Display',serif", fontSize:26, fontWeight:600, color:T.text}}>
+              Know Your <span style={{color:T.green}}>Risk Profile</span>
+            </div>
+          </div>
+          <button onClick={restart} className="btn-ghost" style={{
+            background:"transparent", border:`1px solid ${T.border}`, borderRadius:9,
+            color:T.textMuted, padding:"8px 16px", cursor:"pointer",
+            fontFamily:"'Instrument Sans',sans-serif", fontSize:13, marginTop:4,
+          }}>← Back</button>
+        </div>
+
+        <ProgressSteps current={qIdx} total={QUIZ.length}/>
+
+        <div key={`q-${animKey}-${qIdx}`} className="fade-up">
+          <div style={{
+            background:T.card, border:`1.5px solid ${T.border}`,
+            borderRadius:16, padding:"36px 32px",
+            boxShadow:"0 4px 24px rgba(40,30,20,0.07)",
+          }}>
+            <div style={{
+              display:"inline-flex", alignItems:"center", gap:10,
+              fontFamily:"'Instrument Sans',sans-serif", fontSize:11, fontWeight:600,
+              color:T.green, letterSpacing:"0.15em", marginBottom:20,
+            }}>
+              <span style={{
+                display:"inline-flex", alignItems:"center", justifyContent:"center",
+                width:24, height:24, background:T.green, borderRadius:"50%",
+                color:T.btnText, fontSize:10, fontWeight:700,
+              }}>{qIdx+1}</span>
+              OF {QUIZ.length}
+            </div>
+
+            <div style={{
+              fontFamily:"'Playfair Display',serif", fontSize:22, fontWeight:400,
+              lineHeight:1.45, marginBottom:28, color:T.text,
+            }}>{QUIZ[qIdx].q}</div>
+
+            <div style={{display:"flex", flexDirection:"column", gap:8}}>
+              {QUIZ[qIdx].opts.map((opt,i)=>(
+                <button key={i} onClick={()=>answer(opt.s, i)}
+                  className={selectedOpt===i ? "option-btn opt-selected" : "option-btn"}
+                  style={{
+                    background: selectedOpt===i ? "rgba(28,96,79,0.07)" : T.surface,
+                    border: selectedOpt===i ? `1.5px solid ${T.green}` : `1.5px solid ${T.border}`,
+                    borderRadius:11, padding:"14px 20px", cursor:"pointer",
+                    textAlign:"left", color: selectedOpt===i ? T.green : T.textDim, fontSize:14.5,
+                    fontFamily:"'Instrument Sans',sans-serif", lineHeight:1.5,
+                    display:"flex", alignItems:"center", gap:18,
+                    pointerEvents: selectedOpt!==null ? "none" : "auto",
+                  }}>
+                  <span className="opt-num" style={{
+                    fontFamily:"'Cormorant Garamond',serif", fontSize:10,
+                    color: selectedOpt===i ? T.green : T.textMuted, minWidth:20, fontWeight:500,
+                  }}>{String(i+1).padStart(2,"0")}</span>
+                  {opt.l}
+                  {selectedOpt===i && <span style={{marginLeft:"auto", fontSize:14}}>✓</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // ── INPUTS ──────────────────────────────────────────────────────────────────
+  if(phase==="inputs") {
+    const previewStats = portStats(PORTFOLIOS[profile], STATS, CORR, cfg.riskFree);
+    return (
+    <div style={{...pageStyle, display:"flex", alignItems:"center", justifyContent:"center", minHeight:"100vh"}}>
+      <div key={animKey} className="fade-up" style={{maxWidth:580, width:"100%", padding:"40px 24px"}}>
+
+        <button onClick={()=>{ setScores([]); setQIdx(0); go("quiz"); }} className="btn-ghost" style={{
+          background:"transparent", border:"none", color:T.textMuted,
+          cursor:"pointer", fontFamily:"'Instrument Sans',sans-serif", fontSize:13,
+          marginBottom:28, display:"flex", alignItems:"center", gap:6, padding:"6px 0",
+        }}>← Retake Quiz</button>
+
+        {/* Profile result card */}
+        <div style={{
+          display:"flex", alignItems:"center", gap:16, padding:"20px 24px",
+          background:T.card, border:`1.5px solid ${pc}35`,
+          borderRadius:14, marginBottom:32,
+          boxShadow:`0 4px 24px ${pc}20, 0 1px 4px rgba(40,30,20,0.06)`,
+          position:"relative", overflow:"hidden",
+        }}>
+          <div style={{position:"absolute", top:-24, right:-24, width:80, height:80, borderRadius:"50%", background:`${pc}10`, pointerEvents:"none"}}/>
+          <div style={{
+            width:52, height:52, borderRadius:12, background:`${pc}15`,
+            display:"flex", alignItems:"center", justifyContent:"center",
+            fontSize:24, flexShrink:0,
+          }}>{PROFILE_ICONS[profile]}</div>
+          <div style={{flex:1}}>
+            <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, fontWeight:600, color:T.textMuted, letterSpacing:"0.14em", marginBottom:4}}>YOUR RISK PROFILE</div>
+            <div style={{fontFamily:"'Playfair Display',serif", fontSize:22, fontWeight:600, color:pc, marginBottom:2}}>{profile}</div>
+            <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textDim}}>{PROFILE_DESC[profile]}</div>
+          </div>
+          <div style={{textAlign:"right", flexShrink:0}}>
+            <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:20, color:T.green, fontWeight:700}}>{fmtP(previewStats.ret)}</div>
+            <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:T.textMuted}}>expected return</div>
+          </div>
+        </div>
+
+        <div style={{fontFamily:"'Playfair Display',serif", fontSize:24, fontWeight:600, marginBottom:28, lineHeight:1.3, color:T.text}}>
+          Configure Your <span style={{color:T.green}}>{cfg.currency} Investment Plan</span>
+        </div>
+
+        {/* Sliders */}
+        <div style={{background:T.card, border:`1px solid ${T.border}`, borderRadius:14, padding:"24px 28px", marginBottom:20}}>
+          {[
+            {label:"Initial Investment", key:"initial", min:1000,  max:2000000, step:1000},
+            {label:"Monthly Contribution", key:"monthly", min:0,   max:20000,   step:100},
+            {label:"Time Horizon", key:"years",  min:1, max:40, step:1, suffix:" years"},
+          ].map((f,fi)=>(
+            <div key={f.key} style={{marginBottom: fi<2 ? 28 : 0}}>
+              <div style={{display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:14}}>
+                <label style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, fontWeight:500, color:T.textDim}}>
+                  {f.label}
+                </label>
+                <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:22, color:T.green, fontWeight:700}}>
+                  {f.key!=="years" ? fmt$(inputs[f.key]) : `${inputs[f.key]} yrs`}
+                </span>
+              </div>
+              <input type="range" min={f.min} max={f.max} step={f.step} value={inputs[f.key]}
+                onChange={e=>setInputs({...inputs,[f.key]:Number(e.target.value)})}
+                style={{background:`linear-gradient(to right, ${T.green} ${((inputs[f.key]-f.min)/(f.max-f.min))*100}%, ${T.border} 0)`}}
+              />
+              <div style={{display:"flex", justifyContent:"space-between", marginTop:6}}>
+                <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:9, color:T.textMuted}}>
+                  {f.key!=="years" ? fmt$(f.min) : `${f.min}yr`}
+                </span>
+                <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:9, color:T.textMuted}}>
+                  {f.key!=="years" ? fmt$(f.max) : `${f.max}yrs`}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Mini metric pills */}
+        <div style={{display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:10, marginBottom:24}}>
+          {[
+            {l:"Expected Return", v:fmtP(previewStats.ret),   c:T.green,  tip:"Weighted historical avg of asset class returns"},
+            {l:"Volatility σ",    v:fmtP(previewStats.std),   c:T.red,    tip:"Portfolio standard deviation via full covariance matrix"},
+            {l:"Sharpe Ratio",   v:fmtN(previewStats.sharpe), c:T.blue,   tip:"Excess return per unit of risk above the risk-free rate"},
+          ].map(m=>(
+            <div key={m.l} style={{
+              padding:"16px 14px", background:T.card,
+              border:`1px solid ${T.border}`, borderRadius:12, textAlign:"center",
+            }}>
+              <Tooltip text={m.tip}>
+                <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:10, fontWeight:600, color:T.textMuted, marginBottom:8, cursor:"help", letterSpacing:"0.08em"}}>
+                  {m.l.toUpperCase()}
+                </div>
+              </Tooltip>
+              <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:18, color:m.c, fontWeight:600}}>{m.v}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Time-in-market nudge for long horizons */}
+        {inputs.years >= 15 && (
+          <div style={{
+            padding:"12px 16px", background:`${T.green}07`, border:`1px solid ${T.green}20`,
+            borderRadius:10, marginBottom:14,
+            fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textDim, lineHeight:1.7,
+          }}>
+            📈 <strong style={{color:T.text}}>Time in market beats timing the market.</strong>{" "}
+            At {inputs.years} years, short-term volatility becomes statistical noise. Even a {profile==="Conservative"?"conservative":"higher-equity"} portfolio has historically delivered strong returns over this horizon.
+          </div>
+        )}
+
+        {/* Live projection preview */}
+        {!generating && (() => {
+          const pStats = portStats(PORTFOLIOS[profile], STATS, CORR, cfg.riskFree);
+          const proj = inputs.initial * Math.pow(1+pStats.ret, inputs.years)
+            + inputs.monthly * 12 * ((Math.pow(1+pStats.ret, inputs.years)-1)/pStats.ret);
+          const contrib = inputs.initial + inputs.monthly*inputs.years*12;
+          const gain = proj - contrib;
+          return (
+            <div style={{
+              display:"flex", justifyContent:"space-between", alignItems:"center",
+              padding:"14px 20px", marginBottom:16,
+              background:`${T.green}08`, border:`1px solid ${T.green}25`, borderRadius:11,
+            }}>
+              <div>
+                <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, fontWeight:600, color:T.textMuted, letterSpacing:"0.12em", marginBottom:4}}>PROJECTED IN {inputs.years} YRS</div>
+                <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:22, color:T.green, fontWeight:700}}>{fmt$(Math.round(proj))}</div>
+              </div>
+              <div style={{textAlign:"right"}}>
+                <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, fontWeight:600, color:T.textMuted, letterSpacing:"0.12em", marginBottom:4}}>TOTAL GAIN</div>
+                <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:18, color:gain>0?T.green:T.red, fontWeight:600}}>+{fmt$(Math.round(gain))}</div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {generating ? (
+          <div style={{display:"flex", justifyContent:"center", padding:"28px 0"}}>
+            <GeneratingLoader/>
+          </div>
+        ) : (
+          <button onClick={generate} className="btn-primary" style={{
+            width:"100%", padding:"17px", borderRadius:12, cursor:"pointer",
+            background:T.gradGreen, color:T.btnText, border:"none",
+            fontFamily:"'Instrument Sans',sans-serif", fontSize:15, letterSpacing:"0.04em",
+            fontWeight:700,
+          }}>
+            Generate My Portfolio →
+          </button>
+        )}
+      </div>
+    </div>
+  );}
+
+  // ── RESULTS ─────────────────────────────────────────────────────────────────
+  if(phase==="results" && results) {
+    const { stats, growth, mc } = results;
+    const contrib  = inputs.initial + inputs.monthly*inputs.years*12;
+    const finalBal = growth[growth.length-1]?.balance || 0;
+    const gain     = finalBal - contrib;
+    const multiple = (finalBal / Math.max(1, contrib)).toFixed(2);
+    const wER      = Object.keys(weights).reduce((a,k)=>a+(weights[k]/100)*(cfg.etfs[k]?.er||0), 0);
+    const fb       = mc[mc.length-1];
+
+    const ALL_IN_ONE = country==="CA" ? ALL_IN_ONE_CA : ALL_IN_ONE_US;
+
+    const TABS = [
+      {id:"allocation", label:"📊 Allocation"},
+      {id:"projection", label:"📈 Growth"},
+      {id:"montecarlo", label:"🎲 Monte Carlo"},
+      {id:"stress",     label:"⚡ Stress Tests"},
+      {id:"tax",        label:country==="CA" ? "🍁 Tax Accounts" : "🇺🇸 Tax Accounts"},
+      {id:"metrics",    label:"📐 Metrics"},
+      {id:"getstarted", label:"🚀 How to Start"},
+    ];
+
+    return (
+      <div style={{...pageStyle, paddingBottom:100}}>
+
+        {/* Profile accent line at very top */}
+        <div style={{height:3, background:`linear-gradient(90deg, ${pc}, ${pc}80, transparent)`}}/>
+
+        {/* ── TOPBAR */}
+        <div style={{
+          background:`${T.card}F0`, borderBottom:`1px solid ${T.border}`,
+          padding:"13px 24px", display:"flex", justifyContent:"space-between",
+          alignItems:"center", flexWrap:"wrap", gap:12,
+          position:"sticky", top:0, zIndex:100,
+          backdropFilter:"blur(16px)", WebkitBackdropFilter:"blur(16px)",
+          boxShadow:"0 2px 20px rgba(40,30,20,0.07)",
+        }}>
+          <div style={{display:"flex", alignItems:"center", gap:14}}>
+            <div style={{
+              width:36, height:36, borderRadius:9, background:`${pc}18`,
+              display:"flex", alignItems:"center", justifyContent:"center",
+              fontSize:18, flexShrink:0, border:`1px solid ${pc}30`,
+            }}>{PROFILE_ICONS[profile]}</div>
+            <div>
+              <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:10, fontWeight:600, color:T.textMuted, letterSpacing:"0.16em", marginBottom:2}}>
+                {cfg.flag} {cfg.name.toUpperCase()} · PORTFOLIO INTELLIGENCE
+              </div>
+              <div style={{display:"flex", alignItems:"center", gap:8}}>
+                <span style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:15, fontWeight:700, color:pc}}>{profile}</span>
+                <span style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textMuted}}>· {cfg.currency}</span>
+              </div>
+            </div>
+          </div>
+          <div style={{display:"flex", gap:8, alignItems:"center", flexWrap:"wrap"}}>
+            <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:11, color:T.textMuted}}>
+              {fmt$(inputs.initial)} · {fmt$(inputs.monthly)}/mo · {inputs.years}yr
+            </span>
+            <button onClick={()=>go("inputs")} className="btn-ghost" style={{
+              background:"transparent", border:`1px solid ${T.border}`, borderRadius:8,
+              color:T.textMuted, padding:"7px 14px", cursor:"pointer",
+              fontFamily:"'Instrument Sans',sans-serif", fontSize:13,
+            }}>Edit</button>
+            <button onClick={restart} className="btn-ghost" style={{
+              background:"transparent", border:`1px solid ${T.border}`, borderRadius:8,
+              color:T.textMuted, padding:"7px 14px", cursor:"pointer",
+              fontFamily:"'Instrument Sans',sans-serif", fontSize:13,
+            }}>← Restart</button>
+            <button onClick={()=>setShowStocks(true)} className="btn-ghost" style={{
+              background:"transparent", border:`1px solid ${T.border}`, borderRadius:8,
+              color:T.textMuted, padding:"7px 14px", cursor:"pointer",
+              fontFamily:"'Instrument Sans',sans-serif", fontSize:13,
+            }}>🔍 Stock Analyser</button>
+            <div style={{
+              display:"flex", alignItems:"center", gap:4, padding:"6px 10px",
+              border:`1px solid ${T.border}`, borderRadius:7,
+              fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:T.textMuted,
+              userSelect:"none",
+            }}>
+              <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:10, padding:"1px 4px", background:T.surface, borderRadius:3, border:`1px solid ${T.border}`}}>←</span>
+              <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:10, padding:"1px 4px", background:T.surface, borderRadius:3, border:`1px solid ${T.border}`}}>→</span>
+              <span>tabs</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── KPI STRIP */}
+        <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))", borderBottom:`1px solid ${T.border}`, background:T.surface}}>
+          {[
+            {l:"Exp. Return", v:fmtP(stats.ret),      c:T.green,   tip:"Weighted avg historical return"},
+            {l:"Volatility",  v:fmtP(stats.std),       c:T.red,     tip:"Annual portfolio standard deviation"},
+            {l:"Sharpe",      v:fmtN(stats.sharpe),    c:T.green,   tip:`Risk-adjusted return (Rf = ${fmtP(cfg.riskFree)})`},
+            {l:"Sortino",     v:fmtN(stats.sortino),   c:T.blue,    tip:"Downside deviation-adjusted return"},
+            {l:"Projected",   v:fmt$(finalBal),         c:T.green,   tip:`Balance after ${inputs.years} years`},
+            {l:"Total Gain",  v:fmt$(gain),             c:T.green,   tip:"Growth above contributions"},
+            {l:"Multiple",    v:`${multiple}×`,         c:T.accent,  tip:"Total return multiple on invested capital"},
+            {l:"Exp. Ratio",  v:`${wER.toFixed(3)}%`,  c:T.textMuted, tip:"Weighted average fund expense ratio"},
+          ].map((m,i)=>(
+            <div key={m.l} className="kpi-cell" style={{padding:"13px 16px", borderRight:`1px solid ${T.border}`}}>
+              <Tooltip text={m.tip}>
+                <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:10, fontWeight:600, color:T.textMuted, letterSpacing:"0.12em", marginBottom:6, cursor:"help"}}>
+                  {m.l.toUpperCase()} <span style={{fontSize:9, opacity:0.6}}>ⓘ</span>
+                </div>
+              </Tooltip>
+              <div className="kpi-val" style={{fontFamily:"'Cormorant Garamond',serif", fontSize:16, color:m.c, fontWeight:600, lineHeight:1}}>{m.v}</div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{maxWidth:1080, margin:"0 auto", padding:"28px 22px"}}>
+
+          {/* ── TAB BAR */}
+          <div style={{display:"flex", borderBottom:`1px solid ${T.border}`, marginBottom:28, overflowX:"auto", gap:0}}>
+            {TABS.map(t=>(
+              <button key={t.id} onClick={()=>setTab(t.id)} className="tab-btn" style={{
+                background: "transparent", border:"none",
+                borderBottom: tab===t.id ? `2px solid ${T.green}` : "2px solid transparent",
+                color: tab===t.id ? T.green : T.textMuted,
+                padding:"10px 18px", cursor:"pointer",
+                fontFamily:"'Instrument Sans',sans-serif", fontSize:13, fontWeight: tab===t.id ? 600 : 400,
+                whiteSpace:"nowrap", display:"flex", alignItems:"center", gap:6,
+              }}>
+                {tab===t.id && <span style={{width:5, height:5, borderRadius:"50%", background:T.green, display:"inline-block", flexShrink:0}}/>}
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {/* ── ALLOCATION */}
+          {tab==="allocation" && (()=>{
+            const aio = country==="CA" ? ALL_IN_ONE_CA[profile] : ALL_IN_ONE_US[profile];
+            const isCA = country==="CA";
+            // Infer simplicity: wantsSimple flag OR beginner/low experience (scores[4] or scores[5] <= 2)
+            const showSimpleFirst = wantsSimple || (scores[4]<=2);
+            const SummaryCard = () => (
+              <div style={cardStyle}>
+                <SectionLabel>Your Numbers</SectionLabel>
+                {[
+                  ["Starting Amount",      fmt$(inputs.initial)],
+                  ["Monthly Contribution", fmt$(inputs.monthly)],
+                  ["Time Horizon",         `${inputs.years} years`],
+                  ["Total You Contribute", fmt$(contrib)],
+                  ["Projected Balance",    fmt$(finalBal), T.green],
+                  ["Investment Gain",      fmt$(gain),     T.green],
+                  ["Growth Multiple",      `${multiple}×`, T.accent],
+                ].map(([l,v,c])=>(
+                  <div key={l} style={{display:"flex", justifyContent:"space-between", alignItems:"center", padding:"9px 0", borderBottom:`1px solid ${T.border}30`}}>
+                    <span style={{fontSize:13, color:T.textDim}}>{l}</span>
+                    <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:15, color:c||T.text, fontWeight:c?700:500}}>{v}</span>
+                  </div>
+                ))}
+              </div>
+            );
+            const AllInOneCard = () => (
+              <div style={{...cardStyle, border:`1.5px solid ${T.green}40`, background:`rgba(28,96,79,0.04)`}}>
+                <div style={{display:"flex", alignItems:"center", gap:10, marginBottom:4}}>
+                  <span style={{fontSize:20}}>⭐</span>
+                  <SectionLabel color={T.green} style={{margin:0}}>
+                    {showSimpleFirst ? "Our Recommendation — Keep It Simple" : "Simpler Option — One Fund"}
+                  </SectionLabel>
+                </div>
+                <p style={{fontSize:13, color:T.textDim, lineHeight:1.85, marginBottom:16}}>
+                  {showSimpleFirst
+                    ? "Based on your answers, we recommend a single all-in-one ETF. You buy one ticker, it holds thousands of companies across the globe, auto-rebalances every day, and you never have to touch it. This is genuinely how most people should invest."
+                    : isCA
+                      ? "Don't want to manage 8 ETFs? These single-ticker funds hold thousands of stocks globally and rebalance automatically."
+                      : "One ticker, instant global diversification, zero maintenance. Buy and forget."}
+                </p>
+                <div style={{display:"flex", flexDirection:"column", gap:10, marginBottom:14}}>
+                  {aio.map((e,i)=>(
+                    <div key={e.ticker} style={{
+                      display:"flex", alignItems:"center", justifyContent:"space-between",
+                      padding:"16px 18px", background: i===0 ? `${T.green}10` : T.surface,
+                      borderRadius:12, border:`1.5px solid ${i===0 ? T.green+"40" : T.border}`, gap:12,
+                    }}>
+                      <div style={{display:"flex", alignItems:"center", gap:14}}>
+                        {i===0 && <span style={{fontSize:10, fontWeight:700, background:T.green, color:"white", padding:"2px 8px", borderRadius:20, flexShrink:0}}>TOP PICK</span>}
+                        <div>
+                          <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:20, fontWeight:700, color:e.color}}>{e.ticker}</div>
+                          <div style={{fontSize:12, color:T.textDim, marginTop:2}}>{e.name}</div>
+                          <div style={{fontSize:11, color:T.textMuted, marginTop:2}}>{e.mix}</div>
+                        </div>
+                      </div>
+                      <div style={{textAlign:"right", flexShrink:0}}>
+                        <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:18, color:T.green, fontWeight:700}}>{e.mer}%</div>
+                        <div style={{fontSize:10, color:T.textMuted}}>annual fee</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{padding:"12px 14px", background:`${T.green}08`, border:`1px solid ${T.green}20`, borderRadius:8, fontSize:13, color:T.textDim, lineHeight:1.75}}>
+                  {isCA
+                    ? <><strong style={{color:T.text}}>How to use it:</strong> Open a TFSA on Wealthsimple or Questrade. Search the ticker. Buy it. Set up a monthly auto-purchase. Done. No rebalancing, no spreadsheets — just compounding.</>
+                    : <><strong style={{color:T.text}}>How to use it:</strong> Open a Roth IRA on Fidelity or Schwab. Search the ticker. Buy it. Set up automatic monthly purchases. Done. One fund, the whole world.</>}
+                </div>
+              </div>
+            );
+            const DetailedCard = () => (
+              <div style={cardStyle}>
+                <SectionLabel>{showSimpleFirst ? "Advanced Option — Build It Yourself" : `Asset Allocation · ${cfg.currency} ETFs`}</SectionLabel>
+                {showSimpleFirst && (
+                  <div style={{fontSize:13, color:T.textMuted, marginBottom:16, lineHeight:1.7, padding:"10px 14px", background:T.surface, borderRadius:8}}>
+                    If you want more control, you can build this portfolio yourself using individual ETFs. It takes more effort but gives you flexibility to customise.
+                  </div>
+                )}
+                {!showSimpleFirst && (
+                  <div style={{padding:"10px 14px", background:`${T.green}08`, borderRadius:9, border:`1px solid ${T.green}18`, marginBottom:20, fontSize:13, color:T.textDim, lineHeight:1.7}}>
+                    <strong style={{color:T.green}}>{PROFILE_ICONS[profile]} {profile}:</strong>{" "}
+                    {PROFILE_DESC[profile]}.{" "}
+                    {profile==="Conservative" ? "Heavy bonds for stability with some inflation-beating equity." :
+                     profile==="Moderate" ? "Balanced — significant equity with bonds to smooth out volatility." :
+                     profile==="Moderately Aggressive" ? "Growth-tilted with a small bond buffer to reduce extreme drops." :
+                     profile==="Aggressive" ? "Near-full equity. Expect big swings — rewarded with superior long-term returns." :
+                     "100% equity. Maximum long-term growth potential — only suitable if you truly won't touch this for 15+ years."}
+                  </div>
+                )}
+                <div style={{display:"flex", justifyContent:"center", marginBottom:24}}>
+                  <DonutChart weights={weights} etfs={cfg.etfs} size={200}/>
+                </div>
+                {Object.keys(weights).filter(k=>weights[k]>0).map(k=>(
+                  <div key={k} style={{marginBottom:12}}>
+                    <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6}}>
+                      <span style={{display:"flex", alignItems:"center", gap:8}}>
+                        <span style={{width:8, height:8, borderRadius:2, background:cfg.etfs[k]?.color, flexShrink:0, display:"inline-block"}}/>
+                        <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:12, color:T.text, fontWeight:600}}>{cfg.etfs[k]?.ticker}</span>
+                        <span style={{fontSize:11, color:T.textMuted}}>— {k}</span>
+                      </span>
+                      <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:13, color:cfg.etfs[k]?.color, fontWeight:700}}>{weights[k]}%</span>
+                    </div>
+                    <AnimatedBar width={weights[k]} color={cfg.etfs[k]?.color||T.green}/>
+                  </div>
+                ))}
+                <CopyPortfolioBtn weights={weights} etfs={cfg.etfs} profile={profile} currency={cfg.currency}/>
+              </div>
+            );
+            return (
+              <div className="tab-content" style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))", gap:20}}>
+                {showSimpleFirst ? (
+                  <>
+                    <div style={{display:"flex", flexDirection:"column", gap:16}}>
+                      <AllInOneCard/>
+                      <SummaryCard/>
+                    </div>
+                    <DetailedCard/>
+                  </>
+                ) : (
+                  <>
+                    <DetailedCard/>
+                    <div style={{display:"flex", flexDirection:"column", gap:16}}>
+                      <SummaryCard/>
+                      {aio && <AllInOneCard/>}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* ── GROWTH */}
+          {tab==="projection" && (
+            <div className="tab-content">
+              <div style={cardStyle}>
+                <SectionLabel>Deterministic Growth — {fmtP(stats.ret)} Annual Return ({cfg.currency})</SectionLabel>
+                <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textMuted, marginBottom:24}}>
+                  Projected at constant expected return · Not a guarantee of future performance
+                </div>
+                <GrowthChart data={growth} sym={sym}/>
+              </div>
+              <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))", gap:12}}>
+                {[1,5,10,15,20,inputs.years].filter((v,i,a)=>a.indexOf(v)===i&&v<=inputs.years).map(yr=>{
+                  const d  = growth.find(g=>g.year===yr); if(!d) return null;
+                  const g2 = d.balance - d.contributed;
+                  return (
+                    <div key={yr} style={{...cardStyle, padding:"18px 16px", textAlign:"center", marginBottom:0}}>
+                      <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:10, fontWeight:700, color:T.textMuted, marginBottom:10, letterSpacing:"0.12em"}}>YEAR {yr}</div>
+                      <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:18, color:T.green, fontWeight:700, marginBottom:5}}>{fmt$(d.balance)}</div>
+                      <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:12, color:g2>0?T.green:T.red, fontWeight:500}}>
+                        {g2>0?"+":""}{fmt$(g2)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ── MONTE CARLO */}
+          {tab==="montecarlo" && (
+            <div className="tab-content">
+              <div style={cardStyle}>
+                <SectionLabel>Monte Carlo — 600 Simulated Paths ({cfg.currency})</SectionLabel>
+                <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textMuted, marginBottom:24}}>
+                  μ = {fmtP(stats.ret)} · σ = {fmtP(stats.std)} · Box-Muller sampling · {inputs.years}-year horizon
+                </div>
+                <FanChart bands={mc} years={inputs.years} sym={sym}/>
+              </div>
+              <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(100px,1fr))", gap:10, marginBottom:18}}>
+                {[
+                  {l:"P5",  k:"p5",  label:"Bear Case", c:T.red},
+                  {l:"P25", k:"p25", label:"Below Avg",  c:T.accent},
+                  {l:"P50", k:"p50", label:"Median",     c:T.green},
+                  {l:"P75", k:"p75", label:"Above Avg",  c:T.green},
+                  {l:"P95", k:"p95", label:"Bull Case",  c:T.green},
+                ].map(p=>(
+                  <div key={p.l} style={{...cardStyle, padding:"16px 12px", textAlign:"center", borderTop:`3px solid ${p.c}`, marginBottom:0}}>
+                    <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:10, fontWeight:700, color:T.textMuted, marginBottom:6, letterSpacing:"0.1em"}}>{p.l}</div>
+                    <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:14, color:p.c, fontWeight:700, marginBottom:4}}>{fmt$(fb[p.k])}</div>
+                    <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:T.textMuted}}>{p.label}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{...cardStyle, background:T.surface, borderLeft:`3px solid ${T.green}`}}>
+                <SectionLabel color={T.green}>Interpretation</SectionLabel>
+                <p style={{color:T.textDim, fontSize:14, lineHeight:1.85, margin:0}}>
+                  Based on 600 simulations, there is an <strong style={{color:T.green}}>80% probability</strong> your portfolio falls
+                  between <strong style={{color:T.text}}>{fmt$(fb.p25)}</strong> and <strong style={{color:T.text}}>{fmt$(fb.p75)}</strong> after {inputs.years} years.
+                  The median outcome is <strong style={{color:T.green}}>{fmt$(fb.p50)} {cfg.currency}</strong>.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* ── STRESS TESTS */}
+          {tab==="stress" && (
+            <div className="tab-content">
+              <div style={cardStyle}>
+                <SectionLabel>Historical Stress Tests</SectionLabel>
+                <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textMuted, marginBottom:24}}>
+                  {cfg.stressNote} Click any scenario to expand.
+                </div>
+                <div style={{display:"grid", gap:12}}>
+                  {STRESS.map(t=>{
+                    const dd   = t[profile]||-0.25;
+                    const loss = inputs.initial * Math.abs(dd);
+                    const open = stressOpen === t.name;
+                    const pct  = Math.abs(dd)*100;
+                    const severity = pct>40?"high":pct>25?"med":"low";
+                    const sevColor = severity==="high"?T.red:severity==="med"?T.accent:T.textMuted;
+                    return (
+                      <div key={t.name} className="stress-row" onClick={()=>setStressOpen(open?null:t.name)}
+                        style={{
+                          padding:"20px 22px",
+                          background: open ? T.card : T.surface,
+                          border:`1.5px solid ${open ? `${T.green}35` : T.border}`,
+                          borderRadius:12, cursor:"pointer",
+                          boxShadow: open ? "0 4px 20px rgba(28,96,79,0.08)" : "none",
+                        }}>
+                        <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", gap:16}}>
+                          <div style={{display:"flex", alignItems:"center", gap:14, flex:1}}>
+                            <span style={{fontSize:22, flexShrink:0}}>{t.icon}</span>
+                            <div style={{flex:1, minWidth:0}}>
+                              <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:14, fontWeight:600, color:T.text, marginBottom:3}}>{t.name}</div>
+                              <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:12, color:T.textMuted}}>Duration: {t.dur}</div>
+                              <div style={{marginTop:10, height:3, background:T.border, borderRadius:2, overflow:"hidden", maxWidth:"100%"}}>
+                                <div style={{height:"100%", width:`${pct}%`, background:`linear-gradient(90deg, ${sevColor}60, ${sevColor})`, borderRadius:2}}/>
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{textAlign:"right", flexShrink:0}}>
+                            <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:24, color:sevColor, fontWeight:700, lineHeight:1}}>
+                              {(dd*100).toFixed(1)}%
+                            </div>
+                            <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:T.textMuted, marginTop:2}}>Peak-to-Trough</div>
+                          </div>
+                          <div style={{color:T.textMuted, fontSize:16, transition:"transform 0.22s", transform:open?"rotate(180deg)":"rotate(0deg)", flexShrink:0}}>▾</div>
+                        </div>
+                        {open && (
+                          <div className="fade-in" style={{
+                            marginTop:18, paddingTop:18, borderTop:`1px solid ${T.border}`,
+                            display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12,
+                          }}>
+                            {[
+                              {l:"Est. Portfolio Loss",  v:`-${fmt$(loss)}`,                   c:T.red},
+                              {l:"Remaining Value",      v:fmt$(inputs.initial*(1+dd)),         c:T.green},
+                              {l:"Est. Recovery Time",   v:Math.abs(dd)>.35?"18–36 mo":"6–18 mo", c:T.blue},
+                            ].map(m=>(
+                              <div key={m.l} style={{textAlign:"center", padding:"16px 12px", background:T.surface, borderRadius:10, border:`1px solid ${T.border}`}}>
+                                <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:T.textMuted, marginBottom:8}}>{m.l}</div>
+                                <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:16, color:m.c, fontWeight:700}}>{m.v}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── TAX ACCOUNTS */}
+          {tab==="tax" && (
+            <div className="tab-content">
+              <div style={cardStyle}>
+                <SectionLabel>{country==="CA" ? "Canadian Registered Accounts" : "US Tax-Advantaged Accounts"}</SectionLabel>
+                <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textMuted, marginBottom:24}}>
+                  {country==="CA"
+                    ? "After-tax: TFSA/FHSA = 0% · RRSP = ~25% marginal · Non-Reg = 50% inclusion on gains"
+                    : "After-tax: Roth = 0% · 401k = ~25% ordinary income · Taxable = 20% LTCG"}
+                </div>
+                <div style={{display:"grid", gap:14}}>
+                  {cfg.taxAccounts.map(a=>{
+                    let afterTax = finalBal;
+                    if(["RRSP","Traditional IRA","401(k)"].includes(a.name)) afterTax = finalBal*.75;
+                    if(["Non-Registered","Taxable Brokerage"].includes(a.name)) afterTax = finalBal-(gain*.20);
+                    return (
+                      <div key={a.name} style={{
+                        padding:"22px 24px", background:T.surface,
+                        border:`1.5px solid ${a.badge ? `${a.color}30` : T.border}`,
+                        borderRadius:12, borderLeft:`4px solid ${a.color}`,
+                        position:"relative",
+                      }}>
+                        {a.badge && (
+                          <div style={{
+                            position:"absolute", top:16, right:16,
+                            fontFamily:"'Instrument Sans',sans-serif", fontSize:9, fontWeight:700,
+                            background:`${a.color}18`, color:a.color,
+                            border:`1px solid ${a.color}35`, padding:"3px 10px", borderRadius:20,
+                            letterSpacing:"0.1em",
+                          }}>{a.badge}</div>
+                        )}
+                        <div style={{display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:12, gap:16}}>
+                          <div>
+                            <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:16, color:a.color, fontWeight:700, marginBottom:4}}>
+                              {a.name}
+                              <span style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:12, fontWeight:400, color:T.textMuted}}> — {a.full}</span>
+                            </div>
+                            <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textMuted}}>Limit: {a.limit}</div>
+                          </div>
+                          <div style={{textAlign:"right", flexShrink:0}}>
+                            <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:T.textMuted, marginBottom:4}}>After-Tax Value</div>
+                            <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:22, color:a.color, fontWeight:700}}>{fmt$(afterTax)}</div>
+                          </div>
+                        </div>
+                        <p style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:14, color:T.textDim, lineHeight:1.8, margin:0}}>{a.desc}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div style={cardStyle}>
+                <SectionLabel>Asset Location Strategy</SectionLabel>
+                <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, marginBottom: country==="CA"?20:0}}>
+                  {[
+                    {
+                      title: country==="CA" ? "🏦 TFSA / RRSP / FHSA" : "🏦 Roth / 401(k)",
+                      desc: "Hold income-heavy, high-turnover assets to shelter from tax.",
+                      items: cfg.assetLocation.sheltered.filter(k=>weights[k]>0),
+                      color: T.green,
+                    },
+                    {
+                      title: country==="CA" ? "📈 Non-Registered" : "📈 Taxable Brokerage",
+                      desc: "Hold tax-efficient equity ETFs here.",
+                      items: cfg.assetLocation.taxable.filter(k=>weights[k]>0),
+                      color: T.accent,
+                    }
+                  ].map(section=>(
+                    <div key={section.title} style={{padding:"18px", background:T.surface, border:`1px solid ${section.color}20`, borderRadius:11, borderTop:`3px solid ${section.color}`}}>
+                      <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, fontWeight:700, color:section.color, marginBottom:8}}>{section.title}</div>
+                      <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textMuted, marginBottom:14, lineHeight:1.65}}>{section.desc}</div>
+                      {section.items.map(k=>(
+                        <div key={k} style={{fontFamily:"'Cormorant Garamond',serif", fontSize:11, color:T.textDim, marginBottom:6, display:"flex", alignItems:"center", gap:7}}>
+                          <span style={{width:8, height:8, borderRadius:2, background:cfg.etfs[k]?.color, display:"inline-block", flexShrink:0}}/>
+                          {cfg.etfs[k]?.ticker} <span style={{fontFamily:"'Instrument Sans',sans-serif", color:T.textMuted, fontSize:11}}>({k})</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                {country==="CA" && (
+                  <div style={{padding:"20px 22px", background:T.surface, border:`1px solid ${T.border}`, borderRadius:11, borderLeft:`4px solid ${T.green}`}}>
+                    <SectionLabel color={T.green}>Account Priority Order</SectionLabel>
+                    {[
+                      ["1", "TFSA",          `${sym}7,000/yr`,    "Max this first. Tax-free growth, flexible withdrawals."],
+                      ["2", "FHSA",          `${sym}8,000/yr`,    "Best for first-time buyers — deductible AND tax-free out."],
+                      ["3", "RRSP",          "18% of income",     "Best for higher earners. Lowers taxable income now."],
+                      ["4", "Non-Reg",       "Unlimited",         "Use after all registered room is exhausted."],
+                    ].map(([step,name,limit,desc])=>(
+                      <div key={step} style={{display:"flex", gap:14, marginBottom:16, alignItems:"flex-start"}}>
+                        <span style={{
+                          display:"inline-flex", alignItems:"center", justifyContent:"center",
+                          width:22, height:22, background:T.green, borderRadius:"50%",
+                          color:T.btnText, fontSize:10, fontWeight:700, flexShrink:0, marginTop:2,
+                        }}>{step}</span>
+                        <div>
+                          <span style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:14, color:T.text, fontWeight:700}}>{name}</span>
+                          <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:11, color:T.green}}> · {limit}</span>
+                          <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textDim, marginTop:3, lineHeight:1.6}}>{desc}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ── METRICS */}
+          {tab==="metrics" && (
+            <div className="tab-content">
+              <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))", gap:20, marginBottom:20}}>
+                <div style={cardStyle}>
+                  <SectionLabel>Risk / Return Metrics</SectionLabel>
+                  {[
+                    {l:"Expected Annual Return (μ)", v:fmtP(stats.ret),            c:T.green,   tip:"Weighted avg of historical asset class returns"},
+                    {l:"Annual Volatility (σ)",       v:fmtP(stats.std),            c:T.red,     tip:"Portfolio std dev via full 8×8 covariance matrix"},
+                    {l:"Sharpe Ratio",                v:fmtN(stats.sharpe),         c:T.green,   tip:`Excess return per unit of risk (Rf = ${fmtP(cfg.riskFree)})`},
+                    {l:"Sortino Ratio",               v:fmtN(stats.sortino),        c:T.blue,    tip:"Downside deviation-adjusted return"},
+                    {l:"VaR (95%)",                   v:`-${fmtP(stats.std*1.645)}`,c:T.red,     tip:"Worst 1-yr loss at 95% confidence"},
+                    {l:"Est. Max Drawdown",           v:`-${fmtP(stats.std*2.3)}`,  c:T.red,     tip:"Estimated 2.3σ tail event"},
+                  ].map(m=>(
+                    <div key={m.l} style={{marginBottom:14, paddingBottom:14, borderBottom:`1px solid ${T.border}25`}}>
+                      <div style={{display:"flex", justifyContent:"space-between", alignItems:"center"}}>
+                        <Tooltip text={m.tip}>
+                          <span style={{fontFamily:"'Instrument Sans',sans-serif", color:T.textDim, fontSize:13, cursor:"help"}}>
+                            {m.l} <span style={{fontSize:10, color:T.textMuted, opacity:0.6}}>ⓘ</span>
+                          </span>
+                        </Tooltip>
+                        <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:24, color:m.c, fontWeight:700}}>{m.v}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div style={cardStyle}>
+                  <SectionLabel>Benchmark Comparison</SectionLabel>
+                  {[
+                    {l:"Your Portfolio",   ret:stats.ret,          std:stats.std,          sharpe:stats.sharpe,                                               c:T.green},
+                    {l:cfg.benchmark.name, ret:cfg.benchmark.ret,  std:cfg.benchmark.std,  sharpe:(cfg.benchmark.ret-cfg.riskFree)/cfg.benchmark.std,          c:T.blue},
+                    {l:"Global 60/40",     ret:.070,               std:.095,               sharpe:(.070-cfg.riskFree)/.095,                                    c:T.accent},
+                    {l:"Global Bonds",     ret:.034,               std:.062,               sharpe:(.034-cfg.riskFree)/.062,                                    c:T.textMuted},
+                  ].map(b=>(
+                    <div key={b.l} style={{marginBottom:12, padding:"14px 16px", background:T.surface, borderRadius:11, borderLeft:`3px solid ${b.c}`}}>
+                      <div style={{fontFamily:"'Instrument Sans',sans-serif", color:b.c, fontSize:14, fontWeight:700, marginBottom:10}}>{b.l}</div>
+                      <div style={{display:"flex", gap:24}}>
+                        {[["Return",fmtP(b.ret)],["Risk",fmtP(b.std)],["Sharpe",b.sharpe.toFixed(3)]].map(([lbl,val])=>(
+                          <div key={lbl}>
+                            <div style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:11, color:T.textMuted, marginBottom:4}}>{lbl}</div>
+                            <div style={{fontFamily:"'Cormorant Garamond',serif", fontSize:13, color:T.text, fontWeight:500}}>{val}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div style={cardStyle}>
+                <SectionLabel>Holdings Detail · {cfg.currency} ETFs</SectionLabel>
+                <div style={{overflowX:"auto"}}>
+                  <table style={{width:"100%", borderCollapse:"collapse"}}>
+                    <thead>
+                      <tr style={{borderBottom:`2px solid ${T.border}`}}>
+                        {["Ticker","Asset Class","Exchange","Weight","Exp. Return","Volatility","Sharpe","Exp. Ratio"].map(h=>(
+                          <th key={h} style={{
+                            textAlign:"left", padding:"8px 12px",
+                            fontFamily:"'Instrument Sans',sans-serif",
+                            color:T.textMuted, fontWeight:600, fontSize:11, letterSpacing:"0.06em",
+                          }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.keys(weights).filter(k=>weights[k]>0).map(k=>{
+                        const iS = (STATS[k].ret-cfg.riskFree)/STATS[k].std;
+                        const exchange = cfg.etfs[k]?.ticker?.endsWith(".TO") ? "TSX" : "NYSE/NASDAQ";
+                        return (
+                          <tr key={k} style={{borderBottom:`1px solid ${T.border}20`}}
+                            onMouseEnter={e=>{ e.currentTarget.style.background=`${T.border}35`; }}
+                            onMouseLeave={e=>{ e.currentTarget.style.background="transparent"; }}>
+                            <td style={{padding:"11px 12px"}}>
+                              <span style={{display:"flex", alignItems:"center", gap:8}}>
+                                <span style={{width:8, height:8, borderRadius:2, background:cfg.etfs[k]?.color, display:"inline-block"}}/>
+                                <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:12, color:cfg.etfs[k]?.color, fontWeight:700}}>{cfg.etfs[k]?.ticker}</span>
+                              </span>
+                            </td>
+                            <td style={{padding:"11px 12px", fontFamily:"'Instrument Sans',sans-serif", fontSize:13, color:T.textDim}}>{k}</td>
+                            <td style={{padding:"11px 12px", fontFamily:"'Instrument Sans',sans-serif", fontSize:12, color:T.textMuted}}>{exchange}</td>
+                            <td style={{padding:"11px 12px", fontFamily:"'Cormorant Garamond',serif", fontSize:12, color:T.text, fontWeight:500}}>{weights[k]}%</td>
+                            <td style={{padding:"11px 12px", fontFamily:"'Cormorant Garamond',serif", fontSize:12, color:T.green}}>{fmtP(STATS[k].ret)}</td>
+                            <td style={{padding:"11px 12px", fontFamily:"'Cormorant Garamond',serif", fontSize:12, color:T.red}}>{fmtP(STATS[k].std)}</td>
+                            <td style={{padding:"11px 12px", fontFamily:"'Cormorant Garamond',serif", fontSize:12, color:iS>.4?T.green:T.accent}}>{iS.toFixed(3)}</td>
+                            <td style={{padding:"11px 12px", fontFamily:"'Cormorant Garamond',serif", fontSize:12, color:T.textMuted}}>{cfg.etfs[k]?.er}%</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── GET STARTED TAB */}
+          {tab==="getstarted" && (
+            <div className="tab-content" style={{maxWidth:800, margin:"0 auto"}}>
+
+              {/* Intro */}
+              <div style={{...cardStyle, background:`linear-gradient(135deg, rgba(28,96,79,0.08), rgba(28,96,79,0.02))`, border:`1.5px solid rgba(28,96,79,0.2)`}}>
+                <div style={{fontFamily:"'Playfair Display',serif", fontSize:24, fontWeight:600, marginBottom:8}}>
+                  You have your portfolio. Now let's actually build it. 🎉
+                </div>
+                <div style={{fontSize:14, color:T.textDim, lineHeight:1.9}}>
+                  This step-by-step guide will take you from zero to your first investment. It's simpler than you think — most people are done in under an hour.
+                </div>
+              </div>
+
+              {/* Steps */}
+              {[
+                {
+                  step:"1", title:"Open a Brokerage Account",
+                  time:"⏱ 15–30 minutes",
+                  color:"#2472A4",
+                  body: country==="CA"
+                    ? "A brokerage is like a bank account for your investments. For Canadians, these are the best options:"
+                    : "A brokerage is like a bank account for your investments. For Americans, these are the best options:",
+                  options: country==="CA" ? [
+                    { name:"Wealthsimple", badge:"BEST FOR BEGINNERS", desc:"100% free, no commissions, sleek app. Buy fractional shares with any amount. TFSA, RRSP, and FHSA all supported. Canada's most popular investing app for young people.", link:"wealthsimple.com", color:"#1C604F" },
+                    { name:"Questrade", badge:"BEST VALUE", desc:"Free to buy ETFs (small fee to sell). More control than Wealthsimple. Great for building a serious ETF portfolio. Supports all registered accounts.", link:"questrade.com", color:"#2472A4" },
+                    { name:"TD Direct Investing", badge:"BANK-BACKED", desc:"Offered by TD Bank. Higher fees but trusted by millions. Good if you already bank at TD and want everything in one place.", link:"td.com", color:"#6B5B8A" },
+                  ] : [
+                    { name:"Fidelity", badge:"BEST FOR BEGINNERS", desc:"Zero commissions, excellent research tools, great customer service. No account minimums. One of the most trusted brokerages in the US.", link:"fidelity.com", color:"#1C604F" },
+                    { name:"Charles Schwab", badge:"RUNNER UP", desc:"Zero commissions, great ETF selection, excellent for long-term investors. Also owns TD Ameritrade's platform.", link:"schwab.com", color:"#2472A4" },
+                    { name:"Robinhood", badge:"MOBILE-FIRST", desc:"Simple app, zero commissions. Good for getting started but fewer research tools. Best for young investors making small trades.", link:"robinhood.com", color:"#6B5B8A" },
+                  ],
+                  tip: country==="CA"
+                    ? "💡 Tip: We recommend Wealthsimple for most beginners. Sign up takes 10 minutes and you can start with as little as $1."
+                    : "💡 Tip: We recommend Fidelity for most beginners. No minimums, no hidden fees, and excellent support.",
+                },
+                {
+                  step:"2", title: country==="CA" ? "Open the Right Account Type" : "Open the Right Account Type",
+                  time:"⏱ 5 minutes (done inside your brokerage)",
+                  color:"#1C604F",
+                  body: country==="CA"
+                    ? "Once you've signed up, you need to open the right type of account. Think of it as choosing which type of savings basket to use:"
+                    : "Once you've signed up, open the right account type. The right choice saves you thousands in taxes over time:",
+                  options: country==="CA" ? [
+                    { name:"TFSA — Start here", badge:"MOST FLEXIBLE", desc:"All your profits are 100% tax-free. You can withdraw anytime with no penalty. Every Canadian 18+ gets $7,000 of new room per year. This should be your first account.", color:"#1C604F" },
+                    { name:"FHSA — If buying a home", badge:"IF BUYING A HOME", desc:"If you're planning to buy your first home, open this too. Contributions are tax-deductible AND withdrawals are tax-free. $8,000/year up to $40,000 lifetime.", color:"#2472A4" },
+                    { name:"RRSP — For higher income", badge:"FOR HIGH EARNERS", desc:"Reduces your taxable income now. Best used once you're earning $60,000+/year and are in a higher tax bracket.", color:"#6B5B8A" },
+                  ] : [
+                    { name:"Roth IRA — Start here", badge:"BEST FOR YOUNG INVESTORS", desc:"Contribute after-tax money, but ALL growth and withdrawals are tax-free forever. $7,000/year limit (2024). Best if you're under 40 and expect to be in a higher tax bracket later.", color:"#1C604F" },
+                    { name:"401(k) — Get the match first", badge:"FREE MONEY", desc:"If your employer matches contributions, always contribute enough to get the full match first. That's an instant 50–100% return on your money.", color:"#2472A4" },
+                    { name:"Taxable Brokerage — After the above", badge:"NO LIMITS", desc:"No contribution limits. Use this after you've maxed your Roth IRA and 401(k). Long-term capital gains are taxed at lower rates.", color:"#6B5B8A" },
+                  ],
+                  tip: country==="CA"
+                    ? "💡 Tip: Open your TFSA first. It's the most flexible account and every dollar of growth is yours to keep."
+                    : "💡 Tip: Always contribute to your 401(k) up to the employer match first — it's free money. Then max your Roth IRA.",
+                },
+                {
+                  step:"3", title:"Add Money to Your Account",
+                  time:"⏱ 5 minutes — money arrives in 2–3 business days",
+                  color:"#B85C2A",
+                  body:"Link your bank account to your brokerage and transfer your starting amount. Don't wait until you have a lot — starting small is fine.",
+                  options:[
+                    { name:"Set up a recurring transfer", badge:"MOST IMPORTANT", desc:`Set up an automatic transfer of your monthly contribution amount every month on payday. This is called dollar-cost averaging — it removes emotion from investing and builds the habit automatically.`, color:"#1C604F" },
+                    { name:"Start with whatever you have", badge:"NO MINIMUM", desc:"Don't wait until you have a big lump sum. $100 invested today is better than $1,000 invested in a year. Time in the market beats timing the market.", color:"#2472A4" },
+                  ],
+                  tip:"💡 Tip: Treat your investment transfer like a bill payment — non-negotiable, automatic, and done before you spend on anything else.",
+                },
+                {
+                  step:"4", title:"Buy Your ETFs",
+                  time:"⏱ 10 minutes",
+                  color:"#6B5B8A",
+                  body:`Based on your ${profile} profile, here are the ETFs to buy. Search for each ticker in your brokerage's search bar:`,
+                  etfs: weights,
+                  etfConfig: cfg.etfs,
+                  tip:"💡 Tip: You don't need to buy all of them at once. Start with the biggest allocations first and add more as your account grows.",
+                },
+                {
+                  step:"5", title:"Rebalance Once a Year",
+                  time:"⏱ 30 minutes, once a year",
+                  color:"#1C604F",
+                  body:"Over time, your investments will grow at different rates and your allocation will drift from the target. Once a year, check your portfolio and buy more of whatever is underweight to bring it back to your target.",
+                  options:[
+                    { name:"Set a calendar reminder", badge:"DO THIS NOW", desc:"Set a recurring reminder every January (or any month you choose) to review and rebalance your portfolio. It takes about 30 minutes.", color:"#1C604F" },
+                    { name:"Don't panic sell", badge:"MOST IMPORTANT RULE", desc:"When markets drop (and they will), do not sell. Every major crash in history has recovered. Stay the course, keep contributing, and let time do the work.", color:"#B85C2A" },
+                  ],
+                  tip:"💡 Tip: The #1 mistake investors make is selling when markets crash. Your portfolio will drop sometimes — that's normal. Keep going.",
+                },
+              ].map((s,si)=>(
+                <div key={s.step} style={{...cardStyle, borderLeft:`4px solid ${s.color}`, marginBottom:20}}>
+                  <div style={{display:"flex", alignItems:"center", gap:14, marginBottom:16}}>
+                    <div style={{
+                      width:40, height:40, borderRadius:"50%", background:s.color,
+                      display:"flex", alignItems:"center", justifyContent:"center",
+                      fontFamily:"'Playfair Display',serif", fontSize:18, fontWeight:700, color:"white", flexShrink:0,
+                    }}>{s.step}</div>
+                    <div style={{flex:1}}>
+                      <div style={{fontFamily:"'Playfair Display',serif", fontSize:18, fontWeight:600, color:T.text}}>{s.title}</div>
+                      <div style={{fontSize:12, color:T.textMuted, marginTop:2}}>{s.time}</div>
+                    </div>
+                  </div>
+                  <div style={{fontSize:14, color:T.textDim, lineHeight:1.8, marginBottom:16}}>{s.body}</div>
+
+                  {s.options && (
+                    <div style={{display:"flex", flexDirection:"column", gap:10, marginBottom:16}}>
+                      {s.options.map(o=>(
+                        <div key={o.name} style={{background:T.surface, borderRadius:12, padding:"14px 18px", border:`1px solid ${T.border}`, display:"flex", gap:14, alignItems:"flex-start"}}>
+                          <div style={{flexShrink:0, width:10, height:10, borderRadius:"50%", background:o.color, marginTop:4}}/>
+                          <div style={{flex:1}}>
+                            <div style={{display:"flex", alignItems:"center", gap:10, marginBottom:4}}>
+                              <span style={{fontFamily:"'Instrument Sans',sans-serif", fontSize:14, fontWeight:700, color:T.text}}>{o.name}</span>
+                              {o.badge && <span style={{fontSize:10, fontWeight:700, background:o.color, color:"white", padding:"2px 8px", borderRadius:20, letterSpacing:"0.08em"}}>{o.badge}</span>}
+                            </div>
+                            <div style={{fontSize:13, color:T.textDim, lineHeight:1.75}}>{o.desc}</div>
+                            {o.link && <div style={{fontSize:11, color:T.green, marginTop:6}}>→ {o.link}</div>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {s.etfs && (
+                    <div style={{marginBottom:16}}>
+                      {Object.keys(s.etfs).filter(k=>s.etfs[k]>0).map(k=>(
+                        <div key={k} style={{display:"flex", alignItems:"center", gap:12, padding:"10px 14px", background:T.surface, borderRadius:10, marginBottom:8, border:`1px solid ${T.border}`}}>
+                          <div style={{width:10, height:10, borderRadius:2, background:s.etfConfig[k]?.color||T.green, flexShrink:0}}/>
+                          <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:16, fontWeight:700, color:s.etfConfig[k]?.color||T.green, minWidth:80}}>{s.etfConfig[k]?.ticker||k}</span>
+                          <span style={{fontSize:13, color:T.textDim, flex:1}}>{k}</span>
+                          <span style={{fontFamily:"'Cormorant Garamond',serif", fontSize:16, fontWeight:700, color:T.text}}>{s.etfs[k]}%</span>
+                          <span style={{fontSize:11, color:T.textMuted}}>MER: {s.etfConfig[k]?.er}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{background:`${s.color}12`, border:`1px solid ${s.color}30`, borderRadius:10, padding:"12px 16px", fontSize:13, color:T.textDim, lineHeight:1.7}}>
+                    {s.tip}
+                  </div>
+                </div>
+              ))}
+
+              {/* Final message */}
+              <div style={{...cardStyle, textAlign:"center", background:`linear-gradient(135deg, rgba(28,96,79,0.06), transparent)`}}>
+                <div style={{fontSize:36, marginBottom:12}}>🎯</div>
+                <div style={{fontFamily:"'Playfair Display',serif", fontSize:20, fontWeight:600, marginBottom:8}}>That's it. You're an investor.</div>
+                <div style={{fontSize:14, color:T.textDim, lineHeight:1.9, maxWidth:500, margin:"0 auto"}}>
+                  The hardest part isn't picking stocks or understanding finance — it's starting. Most people never do. You're already ahead.
+                  Keep contributing consistently, ignore market noise, and let time do the heavy lifting.
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+        <div style={{maxWidth:1080, margin:"0 auto", padding:"0 22px 40px"}}>
+          <div style={{
+            borderTop:`1px solid ${T.border}`, paddingTop:24,
+            display:"flex", gap:16, alignItems:"flex-start",
+          }}>
+            <div style={{
+              flexShrink:0, width:32, height:32, borderRadius:8,
+              background:T.surface, border:`1px solid ${T.border}`,
+              display:"flex", alignItems:"center", justifyContent:"center",
+              fontSize:14, marginTop:1,
+            }}>⚠</div>
+            <p style={{
+              fontFamily:"'Instrument Sans',sans-serif", fontSize:12,
+              color:T.textMuted, lineHeight:1.9, margin:0,
+            }}>
+              For educational and portfolio demonstration purposes only. Not financial, tax, or investment advice.
+              Projections are hypothetical. Past performance does not guarantee future results.
+              {country==="CA" ? "Canadian ETF data based on TSX-listed instruments; expense ratios approximate. TFSA/RRSP/FHSA rules based on 2024 CRA guidelines." : "US ETF data sourced from fund prospectuses; expense ratios approximate. IRA/401(k) rules based on 2024 IRS guidelines."}
+              Consult a registered financial advisor before investing.
+              Methodology: Modern Portfolio Theory (Markowitz 1952), Box-Muller Monte Carlo simulation (600 paths), full 8×8 covariance matrix.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    );
+  }
+
+  return null;
+}
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<RoboAdvisor />);
+  </script>
+</body>
+</html>
