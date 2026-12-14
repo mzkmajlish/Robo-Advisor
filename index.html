@@ -456,7 +456,7 @@ function DonutChart({ weights, etfs, size=200 }) {
   let cum = 0;
   const slices = keys.map(k => {
     const pct = weights[k]/100, start = cum; cum += pct;
-    return { key:k, pct, start, color:etfs[k]?.color||"#888", ticker:etfs[k]?.ticker };
+    return { key:k, gid:"g-"+k.replace(/[^A-Za-z0-9]+/g,"-"), pct, start, color:etfs[k]?.color||"#888", ticker:etfs[k]?.ticker };
   });
   function arc(s,e,R) {
     const a1=s*2*Math.PI-Math.PI/2, a2=e*2*Math.PI-Math.PI/2;
@@ -473,7 +473,7 @@ function DonutChart({ weights, etfs, size=200 }) {
       <svg width={size} height={size} style={{overflow:"visible", filter:"drop-shadow(0 2px 10px rgba(0,0,0,0.10))"}}>
         <defs>
           {slices.map(s=>(
-            <radialGradient key={`g-${s.key}`} id={`g-${s.key}`} cx="40%" cy="35%" r="65%">
+            <radialGradient key={s.gid} id={s.gid} cx="40%" cy="35%" r="65%">
               <stop offset="0%" stopColor={s.color} stopOpacity="1"/>
               <stop offset="100%" stopColor={s.color} stopOpacity="0.75"/>
             </radialGradient>
@@ -481,7 +481,7 @@ function DonutChart({ weights, etfs, size=200 }) {
         </defs>
         {slices.map(s=>(
           <path key={s.key} d={path(s)}
-            fill={`url(#g-${s.key})`}
+            fill={`url(#${s.gid})`}
             stroke="#FAF7F2" strokeWidth={2}
             style={{
               transition:"opacity 0.18s, transform 0.18s",
